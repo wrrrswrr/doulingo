@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="免費、有趣、有點病的人格測驗。由 Puzz 與 2.5 人團隊製作。">
+<meta name="theme-color" content="#58cc02">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Doulingo">
+<meta property="og:description" content="免費、有趣、有點病的人格測驗">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>Doulingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 語言學習 app 的熱情口吻，拿來惡搞人格測驗；心理測驗沒有錯的答案
+   IDEA: 一個完整的學習 app——人格是要學的外語，關卡、商店、課金、排行榜一應俱全
+   PICTURE: 蜿蜒的關卡路徑 + 使用者的吉祥物 Puzz；畫面本身就是能玩的 app
+   COLOUR and TYPE: 白底（夜間深藍灰）、綠色主按鈕、各單元專屬色；Nunito + Noto Sans TC 粗圓體
+   LAYOUT: 桌面三欄（側邊選單｜關卡路徑｜狀態卡），手機為頂部狀態列 + 底部選單 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#131f24);--ink:light-dark(#4b4b4b,#f1f7fb);--h:light-dark(#3c3c3c,#f1f7fb);--mute:light-dark(#777,#8aa0ab);
+--line:light-dark(#e5e5e5,#37464f);--soft:light-dark(#f7f7f7,#1c2b32);--sel:light-dark(#ddf4ff,#1b3443);--selb:light-dark(#84d8ff,#3f8fb8);--selfg:light-dark(#1899d6,#7fd4ff);
+--green:#58cc02;--greend:#58a700;--blue:#1cb0f6;--blued:#1899d6;--red:#ff4b4b;--gold:#ffc800;--orange:#ff9600;
+--okbg:light-dark(#d7ffb8,#202f36);--okfg:light-dark(#58a700,#79d634);--pur:light-dark(#a560e8,#ce82ff);
+--lock:light-dark(#e5e5e5,#37464f);--lockd:light-dark(#b7b7b7,#26343b);--lockic:light-dark(#afafaf,#52656d);
+--c0:light-dark(#ddf4ff,#1b3443);--c1:light-dark(#d7ffb8,#1f3320);--c2:light-dark(#f3e1ff,#33233f);--c3:light-dark(#ffe9c7,#3a2e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.5 Nunito,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--h);font-weight:900;margin:0}
+svg{display:block}
+.ic{width:1em;height:1em;flex:none}
+
+/* ---------- 外框 ---------- */
+.side{position:fixed;left:0;top:0;bottom:0;width:256px;border-right:2px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:8px;background:var(--bg);z-index:5}
+.logo{font:900 32px/1 Nunito,"Noto Sans TC",sans-serif;color:var(--green);padding:8px 16px 26px;letter-spacing:-.5px;text-decoration:none}
+.nav{display:flex;align-items:center;gap:20px;padding:8px 16px;min-height:52px;border:2px solid transparent;border-radius:12px;text-decoration:none;color:var(--mute);font-size:15px;font-weight:900}
+.nav:hover{background:var(--soft)}
+.nav.on{background:var(--sel);border-color:var(--selb);color:var(--selfg)}
+.nav svg{width:32px;height:32px}
+.main{margin-left:256px;display:flex;justify-content:center;gap:48px;padding:24px 24px 60px}
+.center{width:100%;max-width:600px}
+.right{width:368px;flex:none;display:flex;flex-direction:column;gap:24px;position:sticky;top:24px;align-self:flex-start}
+.stats{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stat{display:flex;align-items:center;gap:8px;background:none;border:0;padding:8px;border-radius:12px;font-weight:900;font-size:17px;min-height:44px}
+.stat:hover{background:var(--soft)}
+.stat svg{width:28px;height:28px}
+.card{border:2px solid var(--line);border-radius:16px;padding:20px 22px}
+.card h3{font-size:20px;margin-bottom:8px}
+.card p{margin:0 0 14px;color:var(--mute);font-weight:700;font-size:15px}
+.row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.lnk{color:var(--blue);font-weight:900;font-size:15px;background:none;border:0;padding:6px 0;text-decoration:none}
+.foot-links{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;color:var(--mute);font-size:13px;font-weight:800}
+.topbar,.bnav{display:none}
+@media(max-width:1159px){.right{display:none}.topbar{display:flex}}
+@media(max-width:1159px) and (min-width:768px){.side{width:88px;padding:24px 12px}.side .nav span,.logo .full{display:none}.logo{padding:8px 0 22px;text-align:center}.nav{justify-content:center;padding:8px}.main{margin-left:88px}}
+@media(min-width:1160px){.logo .short{display:none}}
+@media(max-width:767px){.side{display:none}.main{margin-left:0;padding:0 0 100px}.bnav{display:flex}.center{max-width:none}}
+@media(min-width:768px){.logo .short{display:none}}
+.topbar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:2px solid var(--line);justify-content:space-around;padding:8px 12px;margin-bottom:12px}
+@media(min-width:768px){.topbar{border:0;border-radius:0}}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--line);justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.bnav a{display:grid;place-items:center;width:56px;height:52px;border:2px solid transparent;border-radius:12px}
+.bnav a.on{background:var(--sel);border-color:var(--selb)}
+.bnav svg{width:30px;height:30px}
+.pad{padding:0 16px}
+@media(min-width:768px){.pad{padding:0}}
+
+/* ---------- 按鈕 ---------- */
+.btn{border:0;border-radius:16px;padding:13px 24px;min-height:50px;min-width:150px;background:var(--green);color:#fff;font-weight:900;font-size:17px;box-shadow:0 4px 0 var(--greend);text-decoration:none;display:inline-grid;place-items:center}
+.btn:active,.spk:active,.mic:active,.node:active{transform:translateY(4px);box-shadow:none}
+.btn:disabled{background:var(--line);color:var(--mute);box-shadow:0 4px 0 light-dark(#cfcfcf,#2a3940);cursor:default;transform:none}
+.btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blued)}
+.btn.ghost{background:transparent;color:var(--mute);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.white{background:#fff;color:var(--uc,#58cc02);box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.btn.sup{background:linear-gradient(90deg,#26ff55,#268aff 50%,#fc55ff);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn.w{width:100%}
+.price{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--bg);padding:8px 14px;font-weight:900;color:var(--blue);min-height:46px}
+.price svg{width:20px;height:20px}
+.price:active{transform:translateY(2px);border-bottom-width:2px}
+
+/* ---------- 音效（全部用程式合成） ---------- */
+const SFX=(()=>{let C=null,drone=null;
+ const ctx=()=>{if(!C){try{C=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(C.state==="suspended")C.resume();return C};
+ const tone=(f,d,o={})=>{const c=ctx();if(!c||S.mute)return;const {type="sine",v=.18,t=0,f2=null}=o;const os=c.createOscillator(),g=c.createGain(),st=c.currentTime+t;os.type=type;os.frequency.setValueAtTime(f,st);if(f2)os.frequency.exponentialRampToValueAtTime(f2,st+d);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.008);g.gain.exponentialRampToValueAtTime(.0001,st+d);os.connect(g).connect(c.destination);os.start(st);os.stop(st+d+.03)};
+ const noise=(d,o={})=>{const c=ctx();if(!c||S.mute)return;const {v=.2,t=0,f=1200,q=1,type="bandpass"}=o;const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain(),st=c.currentTime+t;g.gain.setValueAtTime(v,st);g.gain.exponentialRampToValueAtTime(.0001,st+d);s.connect(fl).connect(g).connect(c.destination);s.start(st)};
+ return{
+  tap:()=>tone(520,.06,{type:"triangle",v:.1}),
+  ok:()=>{tone(784,.12,{type:"triangle",v:.2});tone(1175,.24,{type:"triangle",v:.2,t:.09})},
+  done:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,{type:"triangle",v:.17,t:i*.1})),
+  streak:()=>{noise(.5,{v:.1,f:500,type:"lowpass"});[880,1175,1568,2093].forEach((f,i)=>tone(f,.3,{v:.13,t:.15+i*.08}))},
+  coin:()=>{tone(988,.08,{type:"square",v:.07});tone(1319,.32,{type:"square",v:.07,t:.08})},
+  bark:()=>[0,.2].forEach(t=>{noise(.11,{v:.3,f:900,q:2,t});tone(560,.12,{type:"sawtooth",v:.11,f2:220,t})}),
+  steal:()=>tone(1500,.6,{v:.14,f2:180}),
+  whoosh:()=>noise(.55,{v:.06,f:2200,q:.6}),
+  hit:()=>{tone(120,.35,{type:"square",v:.13,f2:50});noise(.25,{v:.2,f:300})},
+  tick:()=>tone(1900,.02,{type:"square",v:.035}),
+  jackpot:()=>[0,1,2,3,4,5,6,7].forEach(i=>tone(660*Math.pow(1.122,i),.12,{type:"square",v:.06,t:i*.06})),
+  type:()=>tone(70+Math.random()*40,.06,{type:"sawtooth",v:.06}),
+  boing:()=>tone(180,.35,{v:.2,f2:760}),
+  pop:()=>tone(300,.09,{v:.2,f2:950}),
+  alarm:()=>{for(let i=0;i<8;i++)tone(i%2?1760:1320,.12,{type:"square",v:.05,t:i*.14})},
+  rewind:()=>tone(1000,1.1,{type:"sawtooth",v:.05,f2:110}),
+  sad:()=>{tone(392,.3,{type:"triangle",v:.15});tone(311,.5,{type:"triangle",v:.15,t:.25})},
+  droneOn:()=>{const c=ctx();if(!c||S.mute||drone)return;const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=o2.type="sawtooth";o.frequency.value=55;o2.frequency.value=58.4;f.type="lowpass";f.frequency.value=240;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.11,c.currentTime+1.5);o.connect(f);o2.connect(f);f.connect(g).connect(c.destination);o.start();o2.start();drone={o,o2,g,c}},
+  droneOff:()=>{if(!drone)return;const {o,o2,g,c}=drone;g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value||.1,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.4);o.stop(c.currentTime+.45);o2.stop(c.currentTime+.45);drone=null}
+ }})();
+/* ---------- 全域瘋狂程度 ---------- */
+const G=()=>[0,1,1,2,3,4][Math.min(S.done,5)];
+let PT=null;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* ---------- 學習路徑 ---------- */
+.unit{margin:0 0 8px}
+.banner{position:sticky;top:12px;z-index:3;display:flex;align-items:center;gap:12px;background:var(--uc);color:#fff;border-radius:16px;padding:16px 16px 16px 20px;box-shadow:0 4px 0 var(--ud)}
+@media(max-width:1159px){.banner{top:76px}}
+.banner small{display:block;opacity:.85;font-size:14px;font-weight:900}
+.banner h2{color:#fff;font-size:21px;line-height:1.25;text-wrap:balance}
+.guide{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;background:transparent;color:#fff;border:2px solid rgba(0,0,0,.2);border-bottom-width:4px;border-radius:12px;padding:10px 14px;font-weight:900;font-size:15px}
+.guide svg{width:22px;height:22px}
+.path{position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;padding:76px 0 56px}
+.slot{position:relative;transform:translateX(var(--x))}
+.slot.open{z-index:10}
+.node{width:72px;height:66px;border-radius:50%;border:0;background:var(--uc);box-shadow:0 8px 0 var(--ud);display:grid;place-items:center;color:#fff;position:relative}
+.node svg{width:36px;height:36px}
+.node.lock{background:var(--lock);box-shadow:0 8px 0 var(--lockd);color:var(--lockic)}
+.node.cur::before{content:"";position:absolute;inset:-13px -13px -21px;border-radius:50%;border:9px solid var(--line);border-top-color:var(--uc);border-right-color:var(--uc);pointer-events:none}
+.tip{position:absolute;left:50%;bottom:calc(100% + 18px);transform:translateX(-50%);background:var(--bg);border:2px solid var(--line);color:var(--uc);font-weight:900;padding:8px 14px;border-radius:12px;white-space:nowrap;animation:tip 1.2s ease-in-out infinite;pointer-events:none;font-size:15px}
+.tip::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:12px;background:var(--bg);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translate(-50%,-6px) rotate(45deg)}
+@keyframes tip{50%{transform:translate(-50%,-6px)}}
+.chest{width:88px;height:80px;background:none;border:0;padding:0}
+.chest svg{width:100%;height:100%}
+.chest.lock{filter:grayscale(1);opacity:.55}
+.trophy.node{width:80px;height:72px}
+.pathdog{position:absolute;width:150px;pointer-events:auto}
+.pathdog svg{width:150px;height:auto}
+.pop{position:absolute;left:50%;top:calc(100% + 22px);transform:translateX(-50%);width:min(300px,86vw);background:var(--uc);color:#fff;border-radius:16px;padding:16px;z-index:4;text-align:left;box-shadow:0 4px 0 var(--ud);animation:popin .2s ease-out}
+.pop::before{content:"";position:absolute;left:50%;top:-8px;width:16px;height:16px;background:var(--uc);transform:translateX(-50%) rotate(45deg)}
+.pop.lockp{background:var(--soft);color:var(--mute);border:2px solid var(--line);box-shadow:none}
+.pop.lockp::before{background:var(--soft);border-left:2px solid var(--line);border-top:2px solid var(--line);top:-10px}
+.pop h3{color:inherit;font-size:18px}.pop p{margin:4px 0 14px;font-size:15px;opacity:.9}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-6px)}}
+.soon{text-align:center;color:var(--mute);padding:10px 0 40px;font-size:15px}
+
+/* ---------- 頁面通用 ---------- */
+.page{padding-top:8px}
+.ptitle{font-size:28px;margin:6px 0 20px}
+.hero2{display:flex;align-items:center;gap:16px;border-radius:16px;padding:22px;color:#fff;margin-bottom:24px}
+.hero2 h2{color:#fff;font-size:24px}.hero2 p{margin:6px 0 0;font-size:15px;opacity:.92}
+.hero2 svg.m{width:110px;height:100px;flex:none}
+.sec{font-size:22px;margin:28px 0 6px}
+.item{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:2px solid var(--line)}
+.item .art{width:68px;height:68px;flex:none;display:grid;place-items:center}
+.item .art svg{width:60px;height:60px}
+.item h3{font-size:18px}.item p{margin:2px 0 0;color:var(--mute);font-size:14px;font-weight:700}
+.item .txt{flex:1}
+.q{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:2px solid var(--line)}
+.q .art svg{width:46px;height:46px}
+.q .txt{flex:1}
+.q h3{font-size:17px;margin-bottom:8px}
+.pbar{position:relative;height:18px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;background:var(--gold);border-radius:99px}
+.pbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:light-dark(#9a7b00,#ffe79a)}
+.pbar.done i{background:var(--green)}.pbar.done b{color:#fff}
+.claim{border:0;border-radius:12px;background:var(--gold);color:#fff;font-weight:900;padding:8px 12px;box-shadow:0 3px 0 #e0a800;min-height:40px}
+.claim:disabled{background:none;box-shadow:none;color:var(--mute)}
+.leagues{display:flex;justify-content:center;gap:12px;margin:8px 0 14px}
+.leagues svg{width:46px;height:52px}
+.leagues .dim{opacity:.35;filter:grayscale(.7)}
+.lb{list-style:none;margin:0;padding:0}
+.lb li{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px}
+.lb li.me{background:var(--sel)}
+.lb .rk{width:30px;text-align:center;font-weight:900;color:var(--mute)}
+.lb .md{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:900}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;flex:none}
+.lb .nm{flex:1;font-weight:800}
+.lb .xp{color:var(--mute);font-weight:800;white-space:nowrap}
+.zone{display:flex;align-items:center;gap:10px;color:var(--green);font-weight:900;font-size:14px;margin:6px 0}
+.zone::before,.zone::after{content:"";flex:1;height:2px;background:currentColor;opacity:.5}
+.zone.dn{color:var(--red)}
+.prof{display:flex;gap:20px;align-items:center;padding-bottom:24px;border-bottom:2px solid var(--line)}
+.prof .pic{width:120px;height:120px;border-radius:50%;background:var(--c2);display:grid;place-items:center;flex:none;overflow:hidden}
+.prof .pic svg{width:110px;height:auto;margin-top:16px}
+.prof h1{font-size:28px}.prof .hd{color:var(--mute);font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile2{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile2 svg{width:30px;height:30px}
+.tile2 b{display:block;font-size:19px;color:var(--h);line-height:1.2}.tile2 small{color:var(--mute);font-size:14px}
+.ach{display:flex;gap:16px;align-items:center;padding:16px 0;border-bottom:2px solid var(--line)}
+.ach .badge{width:72px;height:80px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:900;flex:none;font-size:13px;text-align:center;line-height:1.2;padding:6px}
+.ach .txt{flex:1}.ach h3{font-size:17px}.ach p{margin:2px 0 8px;color:var(--mute);font-size:14px}
+
+/* ---------- Super 課金頁 ---------- */
+.supv{position:fixed;inset:0;z-index:40;overflow:auto;background:#0b1730;color:#fff}
+.supv .in{max-width:560px;margin:0 auto;padding:20px 20px 140px}
+.supv .x{color:#9fb3d1}
+.slogo{font:900 30px/1 Nunito,"Noto Sans TC",sans-serif;text-align:center;margin:8px 0 4px}
+.slogo span{background:linear-gradient(90deg,#26ff55,#268aff 50%,#fc55ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-left:6px}
+.supv h1{color:#fff;font-size:clamp(26px,6vw,34px);line-height:1.15;text-align:center;margin:14px 0 8px;text-wrap:balance}
+.supv .sub2{text-align:center;color:#9fb3d1;margin:0 0 20px}
+.supv .dogw{display:grid;place-items:center}.supv .dogw svg{width:170px;height:auto}
+.cmp{width:100%;border-collapse:collapse;margin:18px 0 26px;background:#13234a;border-radius:16px;overflow:hidden}
+.cmp th,.cmp td{padding:12px 10px;text-align:center;font-size:15px;border-bottom:1px solid #22365f}
+.cmp th:first-child,.cmp td:first-child{text-align:left;padding-left:16px}
+.cmp th{font-size:13px;color:#9fb3d1}
+.cmp .s{color:#7fe0ff}
+.cmp tr:last-child td{border-bottom:0}
+.cmp svg{width:22px;height:22px;margin:0 auto}
+.plans{display:grid;gap:12px}
+.plan{display:flex;align-items:center;gap:14px;background:#13234a;border:3px solid #22365f;border-radius:18px;padding:16px;color:#fff;text-align:left;position:relative}
+.plan.on{border-color:#4fc3ff;background:#16305e}
+.plan .dot{width:24px;height:24px;border-radius:50%;border:3px solid #4b6496;flex:none}
+.plan.on .dot{border-color:#4fc3ff;background:radial-gradient(#4fc3ff 45%,transparent 50%)}
+.plan .t{flex:1}.plan b{display:block;font-size:18px}.plan small{color:#9fb3d1;font-size:14px}
+.plan .pr{font-size:18px;font-weight:900;white-space:nowrap}
+.plan .tag{position:absolute;top:-12px;right:16px;background:#ffc800;color:#3c2a00;font-size:12px;font-weight:900;padding:2px 10px;border-radius:99px}
+.supbar{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#0b1730;border-top:2px solid #22365f;padding:14px 20px calc(14px + env(safe-area-inset-bottom))}
+.supbar .in2{max-width:560px;margin:0 auto;display:grid;gap:8px;text-align:center}
+.supbar small{color:#9fb3d1;font-size:12px}
+
+/* ---------- 對話框 ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:grid;place-items:end center}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;animation:up .25s ease-out}
+.sheet svg.m{width:120px;height:auto;margin:0 auto 6px}
+.sheet h2{font-size:24px;margin-bottom:6px}.sheet p{color:var(--mute);margin:0 0 20px}
+.sheet .btns{display:grid;gap:10px}
+.sheet .end{background:none;border:0;color:var(--red);font-weight:900;padding:12px;min-height:44px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:768px){.modal{place-items:center}.sheet{border-radius:20px;max-width:480px}}
+
+/* ---------- 課程 ---------- */
+.lesson{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 230px;min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.x{background:none;border:0;color:var(--mute);display:grid;place-items:center;width:44px;height:44px}
+.bar{flex:1;height:16px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .45s cubic-bezier(.3,1.4,.5,1);position:relative}
+.bar i::after{content:"";position:absolute;left:10px;right:10px;top:4px;height:4px;border-radius:9px;background:rgba(255,255,255,.35)}
+.hearts{display:flex;align-items:center;gap:6px;color:var(--red);font-weight:900;font-size:20px}
+.hearts svg{width:26px;height:24px}
+.kind{color:var(--pur);font-weight:900;font-size:15px;margin:0 0 6px}
+.lesson h1{font-size:clamp(23px,5vw,30px);line-height:1.2;margin:0 0 22px;text-wrap:balance}
+.stage{display:flex;align-items:flex-end;gap:12px;margin-bottom:24px}
+.stage svg.m{width:116px;height:116px;flex:none}
+.bub{position:relative;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:30px;color:var(--h)}
+.bub::before,.bub::after{content:"";position:absolute;left:-10px;bottom:18px;border:9px solid transparent;border-right-color:var(--line);border-left:0}
+.bub::after{left:-7px;border-right-color:var(--bg)}
+.opts{display:grid;gap:12px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:13px 16px;min-height:60px;color:var(--h)}
+.opt:hover,.pcard:hover{background:var(--soft)}
+.opt b{flex:none;width:30px;height:30px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:14px;color:var(--mute)}
+.sel,.opt.sel,.pcard.sel,.chip.sel{border-color:var(--selb)!important;background:var(--sel)!important;color:var(--selfg)!important}
+.opt.sel b{border-color:var(--selb);color:var(--selfg)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:14px 10px 12px;color:var(--h)}
+.pcard svg{width:100%;max-width:150px;height:auto;aspect-ratio:4/3}
+.pcard span{display:flex;gap:8px;align-items:center}
+.pcard span b{font-size:13px;color:var(--mute);border:2px solid var(--line);border-radius:6px;width:24px;height:24px;display:grid;place-items:center}
+.sent{font-size:clamp(20px,4.6vw,24px);line-height:2.1;margin:6px 0 28px;color:var(--h)}
+.blank{display:inline-block;min-width:6em;border-bottom:3px solid var(--line);text-align:center;padding:0 6px;color:var(--selfg);line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip,.wt,.mt{background:var(--bg);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 14px;min-height:46px;color:var(--h)}
+.line{min-height:120px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:4px 0;margin-bottom:26px;
+ background:linear-gradient(var(--line),var(--line)) 0 56px/100% 2px no-repeat,linear-gradient(var(--line),var(--line)) 0 114px/100% 2px no-repeat}
+.bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.wt.used{background:var(--line);color:transparent;border-color:var(--line);pointer-events:none}
+.mtx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mtx>div{display:grid;gap:12px}
+.mt{width:100%;min-height:60px;font-size:17px}
+.mt.act{border-color:var(--selb);background:var(--sel);color:var(--selfg)}
+.mt.p0{background:var(--c0)}.mt.p1{background:var(--c1)}.mt.p2{background:var(--c2)}.mt.p3{background:var(--c3)}
+.mt[class*=" p"]{border-color:transparent}
+.hint{color:var(--mute);font-size:14px;margin:14px 0 0;text-align:center}
+.listen{display:flex;gap:16px;align-items:flex-end;justify-content:center;margin:4px 0 22px}
+.spk{border:0;border-radius:18px;background:var(--blue);box-shadow:0 5px 0 var(--blued);display:grid;place-items:center;width:110px;height:110px}
+.spk.sm{width:68px;height:68px;border-radius:14px}
+.trans{text-align:center;color:var(--mute);font-size:15px;margin:-8px 0 20px;min-height:1.5em}
+.chat{display:grid;gap:14px;margin-bottom:24px}
+.crow{display:flex;gap:10px;align-items:flex-end}
+.crow.me{justify-content:flex-end}
+.crow svg.m{width:66px;height:66px;flex:none}
+.cb{border:2px solid var(--line);border-radius:16px;padding:10px 14px;max-width:80%;color:var(--h)}
+.me .cb{background:var(--sel);border-color:var(--selb);color:var(--selfg);min-width:6em;text-align:center}
+.mic{width:100%;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:transparent;min-height:84px;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--blue);font-weight:900;font-size:18px}
+.wave{display:none;gap:5px;align-items:center;height:30px}
+.wave i{width:6px;border-radius:3px;background:var(--blue);animation:wv .7s ease-in-out infinite alternate}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+@keyframes wv{from{height:6px}to{height:30px}}
+.mic.on .wave{display:flex}.mic.on .lbl{display:none}
+textarea{width:100%;min-height:150px;resize:vertical;border:2px solid var(--line);border-radius:16px;background:var(--soft);color:var(--h);font:700 17px/1.5 Nunito,"Noto Sans TC",sans-serif;padding:14px 16px}
+.hw{position:relative;border:2px solid var(--line);border-radius:18px;overflow:hidden;background:var(--soft);touch-action:none}
+.hw canvas{display:block;width:100%;height:320px;touch-action:none;cursor:crosshair}
+.clr{position:absolute;right:10px;top:10px;background:var(--bg);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:6px 14px;color:var(--mute);font-weight:900;font-size:14px;min-height:40px}
+.foot{position:fixed;left:0;right:0;bottom:0;border-top:2px solid var(--line);background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:31}
+.fin{max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+.foot.ok{background:var(--okbg);border-color:transparent}
+.msg{display:flex;gap:14px;align-items:center;flex:1 1 300px;color:var(--okfg)}
+.ico{width:64px;height:64px;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none}
+.msg h2{margin:0;font-size:22px;color:inherit;line-height:1.2}
+.msg p{margin:2px 0 0;font-size:15px}
+.ok .btn{flex:1 1 150px;max-width:220px;margin-left:auto}
+.end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.end svg.m{width:min(210px,52vw);height:auto}
+.end .big{font-size:clamp(30px,7vw,40px);color:var(--gold);margin:8px 0 18px}
+.type{font-size:clamp(52px,14vw,76px);line-height:1;font-weight:900;color:var(--pur);margin:6px 0}
+.desc{font-size:18px;max-width:30em;margin:0 0 18px;text-wrap:balance;color:var(--h)}
+.st3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:460px;margin:6px 0 22px}
+.st{border:2px solid var(--c);border-radius:16px;overflow:hidden;background:var(--c)}
+.st small{display:block;color:#fff;font-size:13px;font-weight:900;padding:4px 2px}
+.st div{background:var(--bg);border-radius:13px;padding:12px 4px;font-size:clamp(17px,4.6vw,22px);font-weight:900;color:var(--c);white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}
+.st div svg{width:20px;height:20px}
+.dims{width:100%;max-width:460px;display:grid;gap:10px;margin-bottom:16px}
+.dim{display:grid;grid-template-columns:2em minmax(0,1fr) 2em;align-items:center;gap:10px;font-weight:900}
+.track{height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.flame{width:150px;height:170px;margin:0 auto}
+.snum{font-size:80px;line-height:1;color:var(--orange);font-weight:900}
+.week{display:flex;gap:10px;justify-content:center;margin:18px 0 8px;border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.week div{display:grid;gap:6px;justify-items:center;font-size:13px;color:var(--mute)}
+.week i{width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center}
+.week i.on{background:var(--orange)}
+.week i svg{width:16px;height:16px}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-120px);background:var(--h);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;transition:transform .3s;z-index:90;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.popa{animation:pa .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pa{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- Puzz 動畫 ---------- */
+.dog .bob{animation:bob 2.6s ease-in-out infinite}
+.dog .earL{transform-origin:500px 250px;animation:earL 2.6s ease-in-out infinite}
+.dog .earR{transform-origin:830px 250px;animation:earR 2.6s ease-in-out infinite}
+.dog .tail{transform-origin:300px 920px;animation:wag 1.4s ease-in-out infinite alternate}
+.dog .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+.dog .hap{display:none}.dog.happy .hap{display:inline}.dog.happy .eyes{display:none}
+.dog.happy .bob{animation:hop .55s ease-in-out infinite}
+.dog.happy .earL{animation:flapL .28s ease-in-out infinite alternate}
+.dog.happy .earR{animation:flapR .28s ease-in-out infinite alternate}
+.dog.happy .tail{animation-duration:.22s}
+@keyframes bob{50%{transform:translateY(16px)}}
+@keyframes earL{50%{transform:rotate(3deg)}}
+@keyframes earR{50%{transform:rotate(-3deg)}}
+@keyframes wag{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes hop{50%{transform:translateY(-50px)}}
+@keyframes flapL{to{transform:rotate(-7deg)}}
+@keyframes flapR{to{transform:rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.wrap{padding-top:12px}.top{margin-bottom:16px}.stage svg.m{width:94px;height:94px}.bub{margin-bottom:24px;font-size:16px}.lesson h1{margin-bottom:16px}.msg h2{font-size:20px}.ico{width:52px;height:52px}.ok .btn{max-width:none}.fin>.btn{flex:1}.spk{width:92px;height:92px}.mt{font-size:15px;padding:8px}.hw canvas{height:280px}.pathdog,.pathdog svg{width:110px}.prof .pic{width:88px;height:88px}.prof .pic svg{width:80px}}
+
+.lname{font-size:clamp(34px,9vw,44px);line-height:1.1;font-weight:900;color:var(--h);margin:16px 0 8px}
+.lvl{display:inline-flex;align-items:center;gap:8px;background:var(--sel);color:var(--selfg);border-radius:99px;padding:6px 14px 6px 6px;font-size:14px;margin-bottom:18px;text-wrap:balance}
+.lvl b{background:var(--blue);color:#fff;border-radius:99px;padding:2px 10px;font-size:15px}
+.quote{border:2px solid var(--line);border-radius:18px;padding:14px 18px;font-size:22px;font-weight:900;color:var(--h);margin:0 0 14px;width:100%;line-height:1.35}
+.quote small{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.facts{width:100%;border:2px solid var(--line);border-radius:16px;margin:0 0 8px;text-align:left}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:2px solid var(--line);font-size:15px}
+.facts div:last-child{border-bottom:0}.facts span{color:var(--mute)}.facts b{color:var(--h);text-align:right}
+.note2{color:var(--mute);font-size:13px;margin:10px 0 0;text-wrap:balance}
+.dogend svg.m{width:130px;height:auto;margin-top:8px}
+
+/* ---------- 越後面越瘋 ---------- */
+.hint2{display:flex;gap:8px;align-items:flex-start;color:var(--mute);font-size:14px;margin:-12px 0 18px}
+.hint2 svg{width:18px;height:18px;margin-top:2px}
+.calm{color:var(--mute);font-size:13px;margin:0 0 8px}
+.pdog{display:grid;place-items:center;width:100%;aspect-ratio:4/3}.pdog svg.m{width:96px;height:auto}.pdog.flip svg.m{transform:rotate(180deg)}
+.lesson .wrap{position:relative;z-index:1}
+.dog .crz{display:none}.dog.crazy .crz{display:inline}.dog.crazy .eyes,.dog.crazy .hap{display:none}
+.dog.crazy .sp{transform-box:fill-box;transform-origin:center;animation:spin 1.1s linear infinite}
+.dog.crazy .bob{animation:shake .3s linear infinite}
+.dog.crazy .earL{animation:flapL .14s ease-in-out infinite alternate}.dog.crazy .earR{animation:flapR .14s ease-in-out infinite alternate}
+.dog.crazy .tail{animation-duration:.15s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{25%{transform:translate(-14px,6px) rotate(-2deg)}75%{transform:translate(14px,-6px) rotate(2deg)}}
+.mad1 .stage svg.m{transform:rotate(-9deg)}
+.mad2 h1{font-family:"Noto Serif TC",serif;letter-spacing:.04em}
+.mad2 .opt:nth-child(odd),.mad2 .pcard:nth-child(odd){transform:rotate(-1deg)}.mad2 .opt:nth-child(even),.mad2 .pcard:nth-child(even){transform:rotate(1.2deg)}
+.mad2 .stage svg.m+svg.m{transform:scaleX(-1);margin-left:-40px}
+.mad2 .bub,.mad3 .bub,.mad4 .bub{font-weight:900}
+.lesson.mad3,.lesson.mad4{background:light-dark(#fff8fd,#171a2e)}
+.lesson.mad3::before,.lesson.mad4::before{content:"";position:fixed;inset:0;background:linear-gradient(135deg,light-dark(#ffe3f6,#2c1c3a),light-dark(#e2f6ff,#14304a),light-dark(#eaffd9,#1b3320),light-dark(#fff3c4,#3a3218));opacity:.8;animation:hue 9s linear infinite;pointer-events:none}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.mad3 .opt,.mad3 .pcard,.mad3 .chip,.mad3 .mt{animation:wob 3s ease-in-out infinite}
+.mad3 .opt:nth-child(2),.mad3 .pcard:nth-child(2){animation-delay:-.7s}.mad3 .opt:nth-child(3),.mad3 .pcard:nth-child(3){animation-delay:-1.4s}.mad3 .opt:nth-child(4),.mad3 .pcard:nth-child(4){animation-delay:-2.1s}
+@keyframes wob{50%{transform:rotate(1.6deg) translateY(-3px)}}
+.mad3 .stage svg.m{transform:rotate(180deg)}
+.mad3 .kind,.mad4 .kind{color:#ff4b4b}
+.mad4 .opt,.mad4 .pcard,.mad4 .chip,.mad4 .mt,.mad4 .wt{animation:wob 1.4s ease-in-out infinite}
+.mad4 .opt:nth-child(even),.mad4 .pcard:nth-child(even){animation-direction:reverse}
+.mad4 .stage svg.m{width:150px;height:150px;animation:spin 7s linear infinite}
+.mad4 .bar{position:relative}.mad4 .bar i{animation:barw 1.8s ease-in-out infinite alternate;background:linear-gradient(90deg,#58cc02,#1cb0f6,#ce82ff,#ff9600)}
+.mad4 .bar em{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-style:normal;color:#fff;font-weight:900}
+@keyframes barw{from{width:8%}to{width:100%}}
+.floaty{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.floaty span{position:absolute;top:110%;width:72px;opacity:.28;animation:drift linear infinite}
+.floaty svg.m{width:72px;height:auto}
+@keyframes drift{from{transform:translateY(0) rotate(0)}to{transform:translateY(-140vh) rotate(540deg)}}
+.lesson.mad3 .foot,.lesson.mad4 .foot{background:light-dark(rgba(255,255,255,.9),rgba(19,31,36,.92))}
+.lesson.mad3 .foot.ok,.lesson.mad4 .foot.ok{background:var(--okbg)}
+
+/* ---------- 大放飛 ---------- */
+.lb{font-style:normal}
+.dark{position:fixed;inset:0;z-index:70;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center}
+.dark p{font-size:24px;font-weight:900;margin:0;min-height:1.5em;max-width:16em;line-height:1.4}
+.dark p.in{animation:fadein .6s ease-out}
+.dark .btn{background:transparent;border-color:#555;color:#aaa;box-shadow:0 4px 0 #333}
+@keyframes fadein{from{opacity:0;letter-spacing:.3em}}
+.casino{border-radius:18px;overflow:hidden;background:repeating-linear-gradient(45deg,#c4001d 0 18px,#a30018 18px 36px);color:#fff;text-align:center;padding:0 14px 16px;border:5px solid #ffd400;box-shadow:0 0 0 4px #c4001d,0 0 30px #ffd400}
+.mq{overflow:hidden;white-space:nowrap;background:#ffd400;color:#c4001d;font-weight:900;margin:0 -14px 12px;padding:6px 0}
+.mq span{display:inline-block;padding-left:100%;animation:mq 9s linear infinite}
+@keyframes mq{to{transform:translateX(-100%)}}
+.cz{font-size:34px;font-weight:900;color:#ffd400;text-shadow:3px 3px 0 #000,0 0 14px #fff;animation:blinkz .5s steps(2) infinite}
+@keyframes blinkz{50%{color:#fff}}
+.jack{font-size:15px;margin:4px 0 12px}.jack b{color:#ffd400;font-size:20px}
+.reels{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.reel{width:74px;height:86px;border-radius:12px;background:#fff;color:#3c3c3c;display:grid;place-items:center;font-size:44px;font-weight:900;border:4px solid #ffd400;box-shadow:inset 0 -8px 0 #e5e5e5}
+.reel.stop{animation:pa .3s}
+.spin{background:#ffd400;color:#c4001d;border:0;border-radius:99px;font-size:22px;font-weight:900;padding:12px 40px;box-shadow:0 5px 0 #b38f00;min-height:52px}
+.spin:active{transform:translateY(5px);box-shadow:none}
+.fine{font-size:11px;opacity:.85;margin:12px 0 0}
+.arena{position:relative;height:380px;border-radius:18px;overflow:hidden;background:linear-gradient(light-dark(#ddf4ff,#1b3443),light-dark(#fff,#131f24));border:2px solid var(--line);touch-action:none;cursor:pointer}
+.pz{position:absolute;bottom:6px;width:68px}.pz svg.m{width:68px;height:auto}
+.fall{position:absolute;left:0;top:0;background:#ff4b4b;color:#fff;font-weight:900;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 3px 0 #ea2b2b}
+.fall.hit{background:#3c3c3c;box-shadow:none}
+.tmr{position:absolute;right:12px;top:10px;font-weight:900;font-size:22px;color:var(--blue)}
+.go{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:22px;font-weight:900;color:var(--h);animation:blinkz 1s steps(2) infinite}
+.bit{clip-path:polygon(0 0,82% 0,86% 18%,80% 30%,88% 44%,82% 60%,90% 76%,84% 100%,0 100%)}
+.bite{display:block;font-style:normal;font-size:12px;color:#ff4b4b;margin-top:2px}
+.opt .bite{position:absolute;right:40px;bottom:4px}.opt{position:relative}
+.mut .lb{color:#ff4b4b}
+.junk{position:fixed;left:-120px;z-index:65;background:none;border:0;padding:0;animation:fly 5s linear forwards}
+.junk.rev{left:auto;right:-120px;animation-name:flyr}
+.junk svg{width:62px;height:62px}
+.junk span{display:inline-block;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:900;color:#3c3c3c;white-space:nowrap}
+@keyframes fly{to{transform:translateX(calc(100vw + 240px)) rotate(720deg)}}
+@keyframes flyr{to{transform:translateX(calc(-100vw - 240px)) rotate(-720deg)}}
+.path.jit .slot{animation:jit 2.4s ease-in-out infinite}
+.path.jit .slot:nth-child(2n){animation-delay:-1.1s}
+@keyframes jit{25%{transform:translateX(calc(var(--x) + 14px)) rotate(4deg)}75%{transform:translateX(calc(var(--x) - 14px)) rotate(-4deg)}}
+.node.fake{background:#ff4b4b;box-shadow:0 8px 0 #ea2b2b;font-size:30px;font-weight:900;color:#fff}
+.pflip svg.m{transform:rotate(180deg)}
+
+/* ---------- 黑畫面、音效、購買特效 ---------- */
+.dark{background:radial-gradient(circle at 50% 45%,#1a0000,#000 70%)}
+.dlines{display:grid;gap:10px;max-width:20em}
+.dlines p{margin:0;font-family:"Noto Serif TC",serif;font-size:23px;font-weight:900;color:#ff2a2a;text-shadow:0 0 8px #ff0000,0 0 22px #8a0000;letter-spacing:.06em;animation:flick 3.2s infinite}
+.dlines p:last-child{animation:flick 3.2s infinite,jitter .12s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.25}95%{opacity:.9}96%{opacity:.4}}
+@keyframes jitter{50%{transform:translate(1px,-1px)}}
+.dbtn{margin-top:18px;background:transparent;border:2px solid #ff2a2a;color:#ff2a2a;border-radius:14px;padding:12px 32px;font-weight:900;font-size:17px;min-height:48px;box-shadow:0 0 16px #8a0000;animation:pa .4s}
+.wob{animation:wob 1.4s ease-in-out infinite;display:inline-block}
+.spinflag{animation:spin 8s linear infinite;display:inline-block}
+.verdict{display:inline-block;background:#ff4b4b;color:#fff;font-weight:900;font-size:22px;padding:4px 16px;border-radius:12px;transform:rotate(-6deg);margin:0 0 14px;box-shadow:0 4px 0 #ea2b2b;animation:pa .5s}
+.mad4 .end .st3,.mad4 .end .facts{animation:wob 2.6s ease-in-out infinite}
+.fx{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:none;overflow:hidden;animation:fxin .25s ease-out}
+@keyframes fxin{from{opacity:0}}
+.fx-white{background:rgba(255,255,255,.96)}.fx-night{background:#0b1730}.fx-dim{background:rgba(0,0,0,.55)}
+.fx-cap{margin:0 20px;font-size:19px;font-weight:900;color:#fff!important;background:rgba(20,20,30,.82);padding:10px 18px;border-radius:14px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.fx-book{display:flex;gap:4px;animation:pa .5s}
+.fx-book .pg{width:140px;height:190px;background:#fff;border:2px solid #c9d3db;border-radius:6px;display:grid;place-items:center;color:#afafaf;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.fx-clock{font:900 96px/1 Nunito,sans-serif;color:#ff4b4b;animation:blinkz .4s steps(2) infinite}
+.fx-sub{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;font-size:19px;font-weight:800;padding:8px 18px;border-radius:6px;white-space:nowrap}
+.fl{position:absolute;top:-80px;width:60px;animation:fall linear forwards}.fl svg{width:60px;height:60px}
+@keyframes fall{to{transform:translateY(115vh) rotate(400deg)}}
+.fx-elder{font:900 88px/1 "Noto Serif TC",serif;background:linear-gradient(180deg,#ffe600,#ff4b4b 50%,#ce82ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #fff;filter:drop-shadow(0 4px 0 #58cc02);animation:pa .5s;text-align:center}
+.fx-elder small{display:block;font-size:26px;-webkit-text-stroke:0;color:#58a700;background:none;margin-top:8px}
+.fx-card{position:absolute;background:#fff;border:3px solid #3c3c3c;border-radius:14px;padding:22px 30px;font-size:30px;font-weight:900;color:#3c3c3c;transform:rotate(var(--r));animation:stamp .3s cubic-bezier(.3,1.8,.5,1);box-shadow:0 8px 0 rgba(0,0,0,.15)}
+@keyframes stamp{from{transform:scale(3) rotate(var(--r));opacity:0}}
+.fx-spin{animation:spin 1s linear infinite}.fx-spin svg{width:200px;height:200px}
+.fx-tear{display:flex;width:220px}.fx-tear span{width:110px;overflow:hidden}.fx-tear svg{width:220px;height:220px}
+.fx-tear .l{animation:tl .8s .6s forwards}.fx-tear .r svg{margin-left:-110px}.fx-tear .r{animation:tr .8s .6s forwards}
+@keyframes tl{to{transform:translate(-40px,30px) rotate(-25deg);opacity:.4}}@keyframes tr{to{transform:translate(40px,30px) rotate(25deg);opacity:.4}}
+.fx-cert svg{width:220px;height:220px}.fx-cert{animation:drop .5s cubic-bezier(.3,1.6,.5,1),shk .1s .6s 10}
+@keyframes drop{from{transform:translateY(-100vh)}}@keyframes shk{50%{transform:translateX(8px) rotate(2deg)}}
+.drip{position:absolute;top:-10px;width:10px;border-radius:0 0 10px 10px;background:linear-gradient(rgba(132,216,255,.2),rgba(28,176,246,.7));animation:drip 2.6s ease-in forwards}
+@keyframes drip{to{transform:translateY(110vh)}}
+.fx-note{font-size:64px;font-weight:900;color:#fff;animation:pa .5s .3s both}
+.fx-big{font:900 110px/1 "Noto Serif TC",serif;color:#fff;text-shadow:0 0 30px #1cb0f6}
+body.rewind .main,body.rewind .bnav{animation:rw 1.4s ease-in-out}
+@keyframes rw{50%{transform:rotate(-360deg) scale(.6);filter:blur(4px) hue-rotate(180deg)}}
+.fx-twin{transform:translate(18px,14px) rotate(2deg);opacity:.55;max-width:430px;width:100%;filter:hue-rotate(90deg);animation:wob 1s infinite}
+.fx-run{position:absolute;bottom:90px;left:-160px;animation:run 2.8s linear forwards}.fx-run svg.m{width:150px;height:auto}
+@keyframes run{to{transform:translateX(calc(100vw + 320px))}}
+.poof{position:absolute;width:10px;height:10px;border-radius:50%;background:#ffc800;animation:poof .8s ease-out forwards}
+@keyframes poof{to{transform:rotate(var(--a)) translateX(80px) scale(.2);opacity:0}}
+.homep{position:fixed;right:max(8px,calc(50% - 207px));bottom:84px;z-index:7;width:70px;height:70px;background:none;border:0;padding:0}
+.homep svg.m{width:70px;height:auto}
+.snd{padding:8px 4px}.snd svg{width:24px;height:24px}
+/* ---------- 只做手機版：任何螢幕都是一支手機寬 ---------- */
+.side,.right{display:none!important}
+.main{margin:0 auto!important;padding:0 0 100px!important;max-width:430px;min-height:100vh;background:var(--bg);display:block!important}
+.center{max-width:none!important}
+.topbar,.bnav{display:flex!important}
+.pad{padding:0 16px!important}
+.bnav,.foot,.supbar,.lesson,.supv{left:max(0px,calc(50% - 215px))!important;right:auto!important;width:min(100%,430px)}
+.modal{place-items:end center!important}.sheet{border-radius:20px 20px 0 0!important;max-width:430px!important}
+.banner{top:72px!important}
+.wrap{padding-top:12px}.top{margin-bottom:16px}
+.stage svg.m{width:94px;height:94px}.bub{margin-bottom:24px;font-size:16px}
+.lesson h1{font-size:24px;margin-bottom:16px}.msg h2{font-size:20px}.ico{width:52px;height:52px}
+.ok .btn{max-width:none}.fin>.btn{flex:1}.spk{width:92px;height:92px}.mt{font-size:15px;padding:8px}
+.hw canvas{height:280px}.pathdog,.pathdog svg{width:110px}.prof .pic{width:88px;height:88px}.prof .pic svg{width:80px}
+.st div{font-size:18px}
+@media(min-width:431px){html{background:light-dark(#eceff1,#0a1215)}body{background:transparent}.main{box-shadow:0 0 0 2px var(--line)}}
+</style>
+</head>
+<body>
+<aside class="side" aria-label="主選單">
+ <a class="logo" href="#learn"><span class="full">doulingo</span><span class="short">d</span></a>
+ <nav id="snav"></nav>
+</aside>
+<div class="main">
+ <div class="center">
+  <div class="topbar" id="tbar"></div>
+  <div id="view"></div>
+ </div>
+ <aside class="right" id="rcol"></aside>
+</div>
+<nav class="bnav" id="bnav" aria-label="底部選單"></nav>
+<div class="lesson" id="L" hidden><div class="wrap" id="app"></div><div class="foot" id="foot"></div></div>
+<div id="SUP"></div>
+<div id="MOD"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DOG=(mood,u)=>`<svg class="m dog ${mood}" viewBox="0 0 1312 1199" aria-hidden="true"><g class="bob"><g class="tail"><path fill="#f9f1f0" fill-rule="evenodd" d="M223 1051C179 1042 136 1009 116 969C104 942 101 905 109 873C121 826 160 791 208 786C223 784 237 787 240 794C243 799 242 807 239 813C231 830 238 845 257 849C260 850 275 850 296 850L329 850L329 859C324 923 325 946 335 1003C339 1025 342 1044 343 1045C344 1047 344 1049 344 1049C344 1049 327 1050 305 1050C284 1051 258 1051 248 1051C236 1052 228 1051 223 1051Z"/><path fill="#fcdc4d" fill-rule="evenodd" d="M156 931C140 927 120 916 113 906C110 902 109 901 107 902L104 902L105 893C108 851 133 813 170 795C198 782 230 781 240 792C244 796 244 806 240 814C236 824 236 833 242 840C250 848 255 849 297 849L330 849L330 858C329 863 329 880 328 896C327 912 326 924 326 924C325 924 324 923 323 922C322 921 319 920 287 920L252 920L246 916C232 909 224 902 217 890C211 882 210 881 206 888C201 896 200 904 200 916C200 926 199 927 197 929C192 933 171 934 156 931Z"/><path fill="#8dbc7f" fill-rule="evenodd" d="M222 1052C209 1049 187 1041 175 1034C170 1030 169 1029 172 1028C173 1027 174 1026 174 1019C176 1000 184 984 198 974C215 962 232 958 253 964C263 966 264 966 295 966C327 966 327 966 329 968C330 970 332 976 335 998C338 1014 341 1031 342 1037C345 1052 349 1051 304 1051C284 1052 259 1052 248 1052C235 1053 227 1052 222 1052Z"/><path fill="#aae18c" fill-rule="evenodd" d="M170 1029C170 1027 173 1025 175 1025C177 1025 176 1028 174 1029C172 1030 170 1030 170 1029ZM174 1014C174 1012 174 1011 176 1011C177 1011 177 1012 177 1014C177 1017 177 1018 176 1018C174 1018 174 1017 174 1014ZM175 1006C176 1001 184 986 186 985C186 985 187 984 187 984C187 982 194 975 196 975C196 975 197 975 197 974C197 973 207 967 214 964C221 962 222 962 222 963C222 964 220 965 217 966C214 967 209 970 205 972C202 974 199 976 199 976C198 976 188 986 187 989C183 994 179 1003 178 1007C178 1009 177 1010 176 1010C175 1010 175 1009 175 1006ZM326 970C325 968 320 968 294 968C265 968 262 968 254 966C249 964 245 963 245 962C245 961 246 961 254 963C261 965 264 965 294 965C327 965 330 965 330 970C330 971 328 971 326 970ZM223 962C223 962 224 961 226 961C227 961 228 962 228 962C228 963 227 964 226 964C224 964 223 963 223 962ZM230 962C230 961 231 960 232 960C233 960 234 961 234 962C234 962 233 963 232 963C231 963 230 962 230 962Z"/></g><rect x="290" y="290" width="730" height="540" rx="150" fill="#f9f1f0"/><path fill="#f9f1f0" fill-rule="evenodd" d="M498 1160C486 1159 479 1157 472 1153C469 1151 467 1151 433 1151C382 1151 365 1149 346 1140C317 1126 300 1104 286 1063C282 1051 281 1050 283 1050C285 1050 285 1049 284 1045C283 1044 280 1026 276 1006C266 948 265 932 269 862C270 850 270 850 268 850C266 850 266 850 267 848C268 847 269 845 269 843C269 832 279 757 280 754C281 754 282 753 284 753C285 753 286 752 287 751C288 750 291 748 293 746C299 743 314 728 316 724C317 722 320 716 323 712C331 698 337 682 346 648C349 639 351 630 352 628C352 627 354 620 356 614C357 608 360 594 363 584C369 558 381 503 386 480C389 468 391 460 392 459C393 458 398 454 404 451C454 426 505 391 538 358C562 335 566 327 565 306C564 294 563 291 554 280C541 265 533 248 530 232C529 225 529 225 526 225L523 225L523 210C524 181 534 154 554 128C591 79 647 45 705 39C719 38 739 38 749 39C786 46 815 71 823 103C825 110 825 128 823 135C820 149 807 166 794 174C783 181 783 180 788 185C800 196 804 214 796 224C795 226 794 229 795 229C795 230 805 230 819 230L842 230L842 234C842 237 843 238 848 243C861 255 872 272 881 294C890 318 891 321 901 376C904 391 908 414 912 428C913 435 914 442 915 444C915 447 917 452 918 456C919 461 922 471 924 480C926 488 931 510 935 528C952 597 954 605 957 617C962 642 979 702 981 703C982 703 982 704 982 706C982 707 983 708 983 709C984 710 986 713 988 717C989 721 991 724 991 724C991 724 993 727 995 730C1000 737 1021 758 1024 758C1026 758 1026 759 1028 781C1034 828 1036 867 1036 914C1036 967 1033 993 1022 1035C1006 1098 983 1130 945 1143C940 1144 931 1147 926 1148C916 1149 878 1151 842 1151L821 1151L816 1154C805 1160 800 1160 761 1160C722 1160 715 1159 702 1155C685 1148 674 1133 669 1110C668 1106 667 1101 666 1101C664 1099 624 1100 623 1101C623 1102 621 1107 620 1112C612 1137 599 1152 579 1157C564 1161 531 1162 498 1160Z"/><path fill="#fcfcfa" fill-rule="evenodd" d="M400 1037C400 1035 403 1032 405 1032C405 1032 406 1033 406 1034C406 1035 407 1036 408 1036C408 1036 409 1037 409 1038C409 1039 408 1039 404 1039C401 1039 400 1039 400 1037ZM845 1009C845 1008 854 1004 856 1004C859 1004 856 1007 853 1008C848 1010 845 1010 845 1009ZM866 1004C866 1003 865 1003 863 1004C859 1004 859 1002 863 1000C868 997 871 998 869 1002C869 1005 866 1006 866 1004ZM691 979C690 979 689 978 689 977C689 976 691 976 698 976C704 976 706 976 706 977C706 979 696 981 691 979ZM595 978C589 977 581 975 581 973C581 972 581 972 588 974C591 975 598 975 608 976C620 976 623 977 623 978C623 979 620 979 610 979C603 979 596 979 595 978ZM718 977C718 976 719 975 720 975C723 975 734 971 735 970C735 968 738 969 738 970C738 971 737 972 736 972C736 972 735 972 735 973C735 975 729 977 723 977C719 978 718 978 718 977ZM674 976C672 975 670 974 669 973C669 973 668 972 667 972C667 972 666 971 666 970C666 970 667 969 668 969C668 969 669 969 669 970C669 970 671 972 674 973C678 974 680 975 680 976C680 977 679 977 674 976ZM647 968C647 967 652 959 654 957C656 955 658 956 660 960C663 965 663 966 658 966C655 966 653 967 651 967C649 969 647 969 647 968ZM754 949C754 949 755 946 756 944C756 942 757 939 757 937C757 936 758 935 759 935C762 935 762 939 759 945C757 949 754 952 754 949ZM974 927C974 923 975 922 979 923C982 925 983 926 980 928C977 930 974 929 974 927ZM757 919C756 914 751 903 750 903C749 903 749 902 749 902C749 901 750 900 750 900C751 900 752 900 752 901C752 901 753 903 754 904C757 907 760 917 760 921C760 925 757 923 757 919ZM1029 921C1027 921 1023 919 1020 919C1016 918 1014 917 1014 916C1014 915 1017 915 1026 917C1037 920 1037 920 1037 922C1037 923 1033 923 1029 921ZM559 904C559 902 562 898 566 894C568 892 569 890 568 890C567 889 567 886 568 886C570 886 573 889 573 891C573 892 571 894 569 896C567 898 564 900 563 902C562 905 559 906 559 904ZM742 895C739 892 739 888 742 887C744 886 745 885 745 884C745 884 746 883 746 882C749 881 754 867 755 860C755 852 757 851 759 856C761 860 761 862 759 864C758 865 756 869 754 874C753 878 751 882 750 882C749 882 749 883 749 884C749 884 748 885 747 886C746 887 746 889 747 894C747 898 746 898 742 895ZM553 855C553 855 544 854 533 853C517 853 514 852 514 851C514 850 517 850 534 850C554 851 557 852 557 855C557 856 555 856 553 855ZM762 852C762 850 763 850 766 850C769 850 772 850 774 849C779 849 780 851 776 852C771 854 762 853 762 852ZM498 850C498 849 500 849 506 849C512 849 513 849 513 850C513 852 512 852 506 852C500 852 498 852 498 850ZM779 851C779 849 781 849 791 849C797 848 804 848 805 847C807 847 808 847 808 848C808 850 805 851 791 852C781 852 779 852 779 851ZM471 850C461 850 458 849 458 847C458 846 459 846 464 846C467 847 473 847 477 848C483 848 485 849 485 850C485 851 482 851 471 850ZM809 849C809 848 811 847 818 847C823 846 828 846 830 845C833 845 834 845 834 846C834 848 832 849 820 850C811 850 809 850 809 849ZM835 847C835 846 836 845 839 845C842 844 851 843 861 842C877 840 903 836 914 834C916 834 917 834 917 835C917 837 915 838 894 841C880 843 854 846 842 848C836 848 835 848 835 847ZM412 843C407 843 404 842 404 843C403 845 401 844 401 842C401 838 402 838 417 841C424 842 428 843 428 844C428 845 423 845 412 843ZM918 835C918 834 921 833 928 832C933 831 939 830 940 829C942 829 943 829 943 830C943 832 941 833 929 835C918 836 918 836 918 835ZM949 829C949 828 952 827 974 822C975 822 976 822 976 823C976 824 974 825 970 826C967 827 963 828 962 828C955 830 949 830 949 829ZM981 822C981 821 985 819 990 818C1000 815 1001 815 1001 816C1001 817 998 819 992 820C982 823 981 823 981 822ZM1023 804C1023 799 1031 798 1032 802C1032 805 1030 806 1029 804C1028 803 1028 803 1027 804C1025 805 1023 805 1023 804ZM603 792C603 791 605 790 608 790C610 789 613 788 614 788C618 786 620 788 616 791C614 794 603 794 603 792ZM699 792C698 791 697 790 697 789C697 787 698 787 702 787C705 787 707 787 708 788C708 789 710 789 713 789C716 789 717 789 717 790C717 793 702 794 699 792ZM562 791C559 791 557 790 557 789C557 788 564 787 569 789C571 789 572 792 569 792C568 792 565 791 562 791ZM624 779C625 777 631 773 639 770C649 768 651 767 651 769C651 770 649 771 645 772C639 773 629 778 628 780C626 782 624 781 624 779ZM683 778C678 775 678 773 683 773C688 773 690 775 690 779C690 782 689 781 683 778ZM383 778C382 778 372 777 361 775C347 773 341 771 341 770C341 769 343 769 350 770C353 770 360 772 366 772C383 775 387 776 387 778C387 779 386 779 383 778ZM922 776C922 774 923 774 931 772C935 772 936 772 936 773C936 775 935 775 926 777C923 777 922 777 922 776ZM937 774C937 772 948 770 960 768C965 768 966 768 966 769C966 770 963 771 954 772C948 773 941 774 940 775C938 775 937 775 937 774ZM669 772C667 771 662 771 659 771C652 771 650 769 654 768C658 766 675 769 675 772C675 773 674 773 669 772ZM323 768C300 763 282 757 281 752C279 749 280 746 282 746C282 746 283 747 283 748C283 754 300 760 331 767C337 768 340 769 340 770C340 771 339 771 323 768ZM983 766C983 765 989 763 1008 758C1009 758 1010 758 1010 759C1010 761 1009 761 994 765C984 767 983 767 983 766ZM880 726C880 725 879 723 878 721C873 714 875 713 881 718C884 720 884 721 884 724C883 727 880 728 880 726ZM391 717C391 713 392 713 394 712C398 711 399 711 397 714C396 715 395 717 395 718C393 723 391 722 391 717ZM422 719C422 718 424 716 426 713C431 706 434 707 430 714C427 719 422 722 422 719ZM869 710C865 705 865 703 870 703C873 703 874 704 874 708C874 714 873 714 869 710ZM441 707C442 701 441 701 447 701C452 700 452 701 447 707C443 713 441 713 441 707ZM877 704C875 703 875 701 876 699C876 696 879 695 879 698C879 699 880 700 880 702C884 706 880 708 877 704ZM650 701C639 700 628 695 628 692C628 691 631 690 631 692C632 694 643 697 650 698C656 699 658 699 672 696C674 696 675 696 675 697C675 700 658 702 650 701ZM899 690C898 688 896 686 895 686C893 686 894 683 896 683C896 683 897 683 897 684C897 685 898 685 898 685C900 685 905 691 905 693C905 695 902 694 899 690ZM434 690C429 684 421 684 416 690C413 693 412 693 413 689C413 687 414 685 414 685C415 683 424 682 427 682C431 683 438 689 438 691C438 694 436 693 434 690ZM677 631C670 629 670 625 678 625C680 625 681 626 683 628C687 633 686 634 677 631ZM643 628C643 627 645 625 646 624C649 623 650 623 655 624C664 626 663 628 654 628C651 628 646 628 645 629C644 629 643 629 643 628ZM352 625C346 624 346 623 347 617C349 609 351 609 351 617C351 622 351 622 353 621C356 621 361 623 361 625C361 626 359 626 352 625ZM357 577C357 577 359 569 361 560C363 551 366 537 368 529C370 519 372 514 373 514C373 514 374 514 374 515C374 516 368 544 361 571C360 576 359 578 358 578C358 578 357 578 357 577ZM372 511C372 511 372 509 373 507C373 505 374 501 375 498C376 494 377 492 378 492C379 492 379 493 376 505C375 510 374 512 373 512C373 512 372 512 372 511ZM377 488C378 487 379 480 380 474C382 467 383 463 384 463C385 463 385 464 382 478C381 484 380 490 380 490C380 490 379 490 378 490C377 490 377 489 377 488ZM606 468C606 468 605 467 605 466C605 465 606 465 608 465C610 466 613 466 615 466C617 466 618 466 618 468C618 469 609 470 606 468ZM594 465C584 462 582 460 579 457C575 452 577 450 582 455C586 459 594 463 599 464C601 464 602 465 602 466C602 467 600 467 594 465ZM631 466C631 465 633 464 636 463C638 463 642 462 643 461C644 461 645 461 645 462C645 463 643 464 639 465C632 467 631 467 631 466ZM383 458C384 453 386 451 400 444C407 441 413 438 413 438C413 438 417 436 420 434C424 431 431 428 435 425C439 423 442 421 443 421C445 421 444 424 440 426C438 427 433 430 429 433C425 435 419 438 417 439C415 440 413 441 413 441C413 442 408 445 401 448C389 454 386 457 386 460C386 461 385 462 384 462C383 462 383 461 383 458ZM647 461C647 460 649 458 651 457C654 456 656 455 656 455C656 454 657 454 658 454C658 454 659 455 659 456C659 456 658 457 658 457C657 457 656 457 656 458C656 459 650 462 648 462C647 462 647 461 647 461ZM568 439C566 432 566 429 568 429C568 429 569 430 569 431C569 433 570 436 570 438C572 443 572 444 571 444C570 444 569 442 568 439ZM624 418C618 417 612 413 612 412C612 411 611 411 610 411C610 411 609 410 609 410C609 409 610 408 610 408C611 408 612 408 612 409C612 410 612 410 613 410C614 410 615 411 617 412C618 413 622 415 626 416C629 417 632 418 632 419C632 420 631 420 624 418ZM636 419C636 418 638 417 643 416C651 414 651 414 651 415C651 417 647 418 639 420C637 420 636 420 636 419ZM449 418C449 416 458 410 460 410C461 410 461 410 461 409C461 408 462 408 462 408C463 408 464 409 464 410C464 410 463 411 462 411C462 411 461 411 461 412C461 413 452 419 450 419C450 419 449 418 449 418ZM604 405C604 404 603 403 603 403C602 403 596 391 596 389C596 386 599 389 602 395C604 399 606 403 607 403C609 404 608 407 606 407C606 407 605 406 604 405ZM470 404C470 403 471 402 472 402C472 402 473 402 473 401C473 400 474 400 474 400C475 400 476 399 476 398C477 398 478 397 478 397C479 397 480 397 480 396C480 395 481 395 481 395C482 395 483 394 483 394C484 393 485 392 485 392C486 392 487 391 487 390C488 390 489 389 489 389C490 389 491 388 491 388C492 387 493 386 493 386C494 386 495 385 495 384C496 384 497 383 497 383C500 383 499 386 497 387C496 387 495 388 495 389C494 389 493 390 493 390C492 390 491 391 491 392C490 392 489 393 489 393C488 393 487 394 487 394C486 395 485 396 485 396C484 396 483 396 483 397C483 398 482 398 482 398C481 398 480 399 480 400C479 400 478 401 478 401C477 401 476 401 476 402C476 403 475 403 474 403C474 403 473 403 473 404C473 405 472 405 472 405C471 405 470 404 470 404ZM500 382C500 381 511 371 512 371C513 371 519 365 526 359C538 347 541 344 541 347C541 349 517 372 515 372C515 372 514 372 514 373C514 374 503 383 501 383C501 383 500 382 500 382ZM543 343C543 342 544 340 546 338C547 337 549 334 550 333C551 331 552 330 552 330C553 330 553 329 553 328C553 328 554 327 554 327C555 327 556 328 556 328C556 329 556 330 555 330C554 330 554 331 554 332C554 332 553 334 552 335C551 336 550 337 550 338C550 338 549 339 548 341C546 344 543 345 543 343ZM559 304C558 300 555 293 554 293C553 293 553 292 553 292C553 291 554 290 554 290C555 290 556 291 556 292C556 292 556 293 557 293C558 293 561 299 562 303C562 308 560 309 559 304ZM543 280C543 279 542 278 541 278C541 277 540 276 540 275C540 275 540 274 539 274C538 274 538 273 538 272C538 272 538 271 537 271C536 271 536 270 535 268C535 267 534 266 534 266C533 266 531 261 531 259C531 256 534 259 535 262C536 264 537 266 538 267C538 268 539 269 539 270C539 270 539 271 540 271C541 271 541 272 541 272C541 273 542 274 542 274C543 275 544 276 544 276C544 277 545 278 546 278C547 279 547 282 545 282C545 282 544 281 543 280ZM527 250C526 247 522 229 522 228C522 228 523 228 523 228C524 228 525 230 526 234C527 237 528 241 528 244C529 246 529 249 530 250C530 251 530 252 529 252C528 252 527 251 527 250ZM671 242C671 240 672 237 676 228C679 221 681 219 683 220C683 221 681 224 679 229C677 233 675 237 675 239C674 241 674 241 676 240C678 239 679 238 679 238C679 237 680 237 680 237C681 237 682 237 682 236C682 235 701 225 710 223C724 218 733 217 749 217C765 218 773 220 781 225C785 227 786 229 786 230C785 233 782 234 782 231C781 230 780 229 779 229C778 229 776 228 774 226C770 222 766 221 750 220C733 220 723 221 710 226C701 229 683 238 682 239C682 240 681 240 681 240C680 240 679 241 678 242C676 244 672 245 671 242ZM695 203C695 201 703 194 705 194C705 194 706 193 706 192C707 192 708 191 708 191C709 191 710 191 710 190C710 188 724 181 735 177C750 172 772 171 772 175C772 176 770 177 764 176C750 175 733 180 719 188C715 190 712 192 711 192C711 192 710 193 710 194C709 194 709 195 708 195C708 195 705 197 702 199C697 204 695 205 695 203ZM776 179C772 177 772 174 775 175C776 176 779 176 782 177C784 177 786 178 786 179C786 180 780 180 776 179ZM795 63C792 59 786 56 782 54C778 52 774 50 773 49C770 47 759 44 749 42C746 41 736 41 726 41C704 41 702 41 700 42C700 43 698 43 697 43C694 43 681 45 671 48C666 50 662 51 661 51C660 51 658 52 655 53C652 55 648 56 647 56C646 57 641 59 637 61C628 65 627 66 627 64C627 63 631 60 637 58C667 43 695 37 728 37C749 37 763 40 779 48C794 55 809 68 803 68C802 68 798 66 795 63Z"/><path fill="#fcdc4d" fill-rule="evenodd" d="M393 1040C393 1040 392 1034 392 1026C392 992 377 969 347 958C339 956 317 956 308 958C298 962 287 968 280 975C276 979 272 982 272 982C270 982 269 969 267 945C265 920 266 908 268 861C269 851 269 851 267 851C265 851 264 849 266 847C267 846 268 840 269 830C271 804 272 798 274 797C275 797 278 799 281 801C295 812 335 825 386 835C401 838 402 838 403 841C404 842 406 846 408 850C417 863 419 883 414 899L414 901L419 899C450 883 487 897 499 928C502 935 503 954 501 962C497 982 478 1001 459 1005C451 1007 439 1007 432 1006C429 1005 426 1004 425 1004C424 1004 423 1006 422 1008C419 1018 415 1024 408 1031C405 1035 402 1038 402 1039C402 1039 401 1040 399 1040C395 1041 395 1041 393 1040ZM595 962C585 959 578 954 574 944C571 939 571 937 571 930C571 912 579 902 592 904C599 904 602 904 605 902C611 899 613 890 609 884C606 879 602 878 594 879C580 880 573 872 573 856C573 847 576 840 582 834C589 826 594 825 611 824L625 824L625 814C626 802 630 794 641 788C649 784 663 784 672 788C683 793 688 802 688 815L688 824L702 824C715 825 717 825 722 827C734 833 739 842 739 856C739 872 731 882 719 881C707 879 701 893 710 900C713 903 714 903 720 903C728 903 731 904 736 909C740 914 741 919 741 930C741 937 741 939 739 944C732 959 722 964 698 963C681 962 677 960 675 949C672 933 655 927 643 937C640 940 638 944 638 949C637 955 632 960 626 962C621 963 602 963 595 962ZM890 469C888 468 887 466 887 465C887 465 884 464 880 463C871 460 857 453 849 447C843 441 842 441 836 441L830 440L826 435C821 426 819 418 818 404C818 391 818 391 811 394C805 396 786 397 778 395C741 388 716 350 722 309C727 277 746 250 776 234L785 229L815 229L844 229L848 232C858 239 873 258 881 274C891 296 896 315 905 362C911 396 915 412 921 438C926 460 927 467 927 467C926 468 913 470 908 471C898 473 893 472 890 469Z"/><path fill="#6aaefb" fill-rule="evenodd" d="M902 1056C898 1055 885 1053 879 1053C876 1053 875 1052 874 1050C873 1048 871 1045 869 1041C864 1032 863 1020 865 1008C866 1004 867 1001 867 1001C867 1001 863 1003 859 1005C843 1013 826 1013 812 1007C802 1002 795 995 790 986C784 973 784 955 791 941C796 932 807 921 815 917C829 910 850 908 863 913C870 915 870 915 871 907C874 892 880 879 890 869C920 839 968 850 980 889C982 897 981 914 978 922L976 927L980 925C992 916 1016 914 1030 919C1036 921 1037 922 1038 925C1040 935 1033 1001 1029 1012C1028 1015 1026 1015 1018 1010C980 990 931 1008 915 1050C914 1053 912 1056 912 1057C911 1058 907 1058 902 1056ZM324 728C318 727 308 723 308 722C308 721 309 719 310 718C323 697 330 681 339 644C341 637 344 629 345 626L346 622L351 623C367 625 376 628 384 636C397 648 402 666 397 684C392 704 373 722 352 727C345 729 331 729 324 728Z"/><path fill="#b178e6" fill-rule="evenodd" d="M534 852C529 852 528 849 533 849C540 849 547 850 547 852C547 853 544 853 534 852ZM767 851C767 849 773 848 778 848C782 848 780 851 776 851C770 852 767 852 767 851ZM980 822C980 821 984 819 989 818C999 815 999 815 999 816C999 817 996 819 990 820C980 823 980 823 980 822ZM309 765C305 764 303 763 303 762C303 761 304 761 305 761C306 762 310 762 313 763C316 764 318 765 318 766C318 767 316 767 309 765ZM1008 760C1008 759 1010 757 1013 756C1016 755 1020 753 1021 752C1023 750 1025 749 1025 751C1025 753 1022 756 1016 758C1010 761 1008 762 1008 760ZM604 467C592 466 584 461 577 453C569 444 567 439 567 424C567 413 567 411 569 404C573 394 577 387 585 379C592 371 595 371 596 379C598 397 611 412 627 417C647 422 669 406 684 379C687 373 688 371 690 371C692 371 692 371 692 381C692 425 672 455 639 465C632 467 612 468 604 467Z"/><path fill="#a065cf" fill-rule="evenodd" d="M592 977C586 976 577 973 576 972C575 971 573 970 571 969C568 967 567 964 569 964C570 964 572 965 573 966C577 970 588 974 594 974C598 974 600 975 600 977C600 978 599 978 592 977ZM624 977C624 976 625 975 628 974C637 973 646 969 648 964C650 961 653 960 653 962C653 966 644 973 638 975C628 978 624 978 624 977ZM684 978C683 977 681 977 679 977C673 976 674 973 679 974C687 975 688 975 688 977C688 978 686 978 684 978ZM721 976C721 975 724 973 728 972C735 970 736 969 744 962C750 955 752 952 754 948C755 945 756 943 757 943C757 943 758 943 758 944C758 946 755 954 754 954C753 954 753 955 753 955C753 958 741 970 738 971C737 971 736 972 736 972C736 973 725 977 722 977C722 977 721 976 721 976ZM660 964C660 964 660 963 659 963C659 963 658 962 658 961C657 960 656 959 655 959C652 959 653 956 656 955C657 955 658 956 660 959C661 961 662 963 662 963C664 963 663 966 662 966C661 966 660 965 660 964ZM741 895C739 893 738 888 740 888C741 888 746 884 746 882C747 880 750 879 750 881C750 882 749 883 749 884C748 884 747 885 747 886C746 887 745 888 744 889C742 889 741 892 744 892C745 893 746 896 744 896C743 896 742 895 741 895ZM566 886C564 884 562 882 562 881C562 881 562 880 561 880C560 880 560 879 560 878C560 878 561 877 562 877C562 877 563 877 563 878C563 879 565 881 568 883C570 886 572 888 572 889C572 891 570 890 566 886ZM754 854C754 845 748 833 740 826C733 819 726 816 716 814C707 812 704 810 704 806C704 804 698 791 697 790C695 790 696 787 698 787C698 787 699 788 699 788C699 790 698 790 718 790C726 790 739 789 746 789C753 789 760 789 762 789C763 788 772 788 781 787C815 786 874 781 910 776C933 773 938 773 956 770C993 764 1018 757 1021 752C1023 750 1026 751 1026 753C1027 757 1031 793 1031 797C1031 799 1031 801 1030 801C1029 801 1027 802 1026 804C1023 807 1003 817 1001 817C1000 817 995 818 990 820C985 822 978 823 976 824C973 824 966 826 960 827C953 829 944 831 940 832C936 832 926 834 918 835C893 840 847 846 827 848C823 848 815 849 810 849C805 850 794 850 786 851C778 851 768 851 764 852L758 852L757 856C757 859 756 860 755 860C754 860 754 859 754 854ZM548 853C545 852 536 852 528 852C509 851 485 850 470 849C466 848 460 848 455 848C428 846 380 837 344 828C310 819 290 812 279 803C272 798 272 799 276 773C278 759 279 753 280 753C281 752 284 753 288 755C296 759 310 763 317 764C319 765 325 766 330 767C364 774 408 780 446 783C455 784 463 784 466 785C468 785 472 785 474 785C477 785 485 785 492 786C500 786 512 787 520 788C527 788 542 788 552 789C569 790 598 791 608 791C612 791 613 790 615 788C620 783 622 785 617 791C614 795 610 804 610 807C610 810 607 813 603 813C592 813 580 818 570 828C565 833 564 835 560 844C558 851 556 854 555 854C554 854 551 853 548 853ZM623 780C623 780 624 779 624 779C625 779 626 779 626 778C626 776 643 769 648 769C651 769 649 772 645 773C641 773 627 780 626 781C626 783 623 782 623 780ZM675 775C671 773 668 770 671 770C674 770 683 774 683 776C683 777 682 777 675 775ZM650 770C650 769 656 768 660 769C666 770 663 772 656 772C652 772 650 771 650 770Z"/><path fill="#3a3456" fill-rule="evenodd" d="M672 240C672 233 687 210 697 200C704 195 719 185 725 182C742 174 764 172 775 176C779 177 782 178 783 178C784 178 785 178 785 179C785 179 787 182 790 185C797 192 800 199 801 209C801 217 801 218 799 223C797 226 796 229 796 230C796 232 785 231 782 229C772 221 761 219 742 219C727 220 720 221 706 226C699 229 684 237 679 241C675 244 672 244 672 240Z"/><path fill="#bf8fec" fill-rule="evenodd" d="M384 1151C350 1148 322 1132 305 1107C298 1097 290 1080 285 1065C281 1052 280 1049 282 1049C284 1049 284 1048 283 1046C282 1045 279 1029 276 1012L271 981L273 978C279 970 294 960 306 956C315 954 341 954 349 956C379 967 394 990 394 1024L394 1038L398 1038C422 1034 437 1037 449 1049C460 1060 462 1069 460 1098C460 1112 460 1120 460 1122C461 1123 461 1126 460 1128C460 1132 462 1141 466 1145C467 1147 468 1149 468 1150C467 1152 466 1152 430 1152C409 1152 388 1151 384 1151ZM598 976C598 975 600 975 610 975C621 975 623 975 623 976C623 978 621 978 610 978C600 978 598 978 598 976ZM686 976C686 975 688 975 702 975C716 975 718 975 718 976C718 978 716 978 702 978C688 978 686 978 686 976ZM724 975C724 974 727 972 730 971C734 970 737 968 737 968C737 967 738 967 738 967C739 967 740 968 740 968C740 969 739 970 738 970C738 970 737 970 737 971C737 972 727 976 725 976C724 976 724 975 724 975ZM555 857C554 852 555 849 557 849C558 849 558 851 558 856C558 860 558 862 557 862C556 862 555 860 555 857ZM613 792C613 792 614 791 614 790C615 790 616 789 616 788C616 788 616 787 617 787C618 787 618 786 618 786C618 784 622 780 624 780C626 780 625 783 622 785C620 787 619 788 619 789C619 790 619 790 618 790C618 790 617 791 617 792C616 794 613 795 613 792ZM692 785C690 783 688 781 687 781C686 781 686 781 686 780C686 779 685 779 684 779C684 779 683 778 683 778C683 777 684 776 684 776C685 776 686 776 686 777C686 778 687 778 688 778C688 778 689 778 689 779C689 780 690 780 690 780C692 780 698 786 698 788C698 790 695 789 692 785Z"/><path fill="#aae18c" fill-rule="evenodd" d="M821 1150C821 1149 821 1148 822 1147C827 1140 829 1132 827 1128C826 1126 826 1126 827 1124C828 1123 828 1118 828 1110C828 1102 829 1095 830 1091C834 1073 847 1059 865 1053C875 1050 893 1051 904 1055C909 1056 909 1056 913 1047C921 1026 938 1010 959 1004C978 997 1003 999 1019 1008C1023 1009 1026 1011 1027 1011C1030 1011 1030 1012 1025 1030C1008 1098 985 1130 946 1144C931 1149 921 1150 891 1151C845 1153 822 1152 821 1150Z"/><path fill="#e8d7d3" fill-rule="evenodd" d="M498 1161C491 1161 484 1160 481 1159C473 1156 465 1152 465 1150C465 1149 464 1148 463 1146C459 1141 456 1126 460 1124C460 1124 462 1125 463 1126C470 1132 478 1133 506 1134C559 1135 572 1125 588 1068C590 1061 592 1054 592 1053C593 1052 698 1051 700 1053C701 1053 702 1058 703 1066C708 1101 718 1119 734 1127C744 1132 751 1133 782 1133C810 1132 817 1131 823 1127C830 1122 832 1133 827 1144C825 1147 824 1150 824 1151C824 1152 809 1159 802 1160C794 1162 728 1162 716 1160C689 1155 675 1140 668 1111C667 1107 666 1102 665 1102C663 1100 625 1101 624 1102C624 1103 622 1108 621 1113C613 1138 600 1153 580 1158C565 1162 531 1163 498 1161ZM584 975C580 973 574 970 573 969C573 969 571 968 570 967C568 966 566 964 566 963C565 962 564 961 563 961C563 960 562 959 562 958C562 958 562 957 561 957C560 957 560 957 560 956C560 955 559 954 558 953C557 951 557 949 558 949C559 949 560 950 561 952C561 953 562 954 562 954C563 954 563 955 563 955C563 956 564 957 564 957C565 958 566 959 566 959C566 960 566 961 567 961C567 961 569 962 571 964C574 967 583 972 588 973C590 973 592 974 592 975C592 976 590 976 584 975ZM673 974C671 974 669 972 669 972C669 971 668 971 667 971C667 971 666 970 665 970C665 969 664 968 663 968C663 968 662 967 662 966C662 966 662 965 661 965C660 965 660 964 660 964C660 963 660 962 659 962C659 962 658 961 658 960C657 958 657 958 654 959C652 959 652 959 652 957C653 952 659 953 660 959C661 961 662 962 662 962C663 962 663 962 663 963C663 964 666 967 667 967C668 967 668 968 669 968C669 969 672 971 675 972C678 973 680 974 680 975C680 976 679 976 673 974ZM639 972C639 971 640 970 641 970C643 969 650 962 650 961C650 960 651 960 652 960C652 960 653 961 653 962C653 962 653 963 652 963C652 963 651 964 650 966C650 967 647 970 645 971C641 973 639 974 639 972ZM747 958C747 958 748 957 748 956C749 956 750 955 750 954C750 954 750 953 751 953C751 953 752 952 752 950C753 948 754 947 755 947C756 947 756 952 754 953C753 953 753 954 753 955C753 955 753 956 752 956C752 956 751 957 751 958C750 960 747 961 747 958ZM553 936C551 930 552 921 554 921C555 921 556 924 556 930C556 935 555 938 554 938C554 938 553 937 553 936ZM554 917C554 915 558 905 559 905C560 905 560 904 560 904C560 903 560 902 561 902C561 902 562 901 563 899C564 897 566 895 568 894C570 893 571 891 571 890C571 889 572 888 572 888C575 888 574 894 571 896C568 898 563 903 563 904C563 905 563 905 562 905C562 905 560 908 559 911C558 915 556 918 555 918C555 918 554 918 554 917ZM557 869C555 862 555 860 556 860C557 860 558 862 559 865C559 867 560 871 561 872C561 873 561 874 560 874C559 874 558 872 557 869ZM624 780C625 778 638 771 641 771C644 771 643 774 640 774C638 775 635 777 631 779C625 782 624 783 624 780ZM687 781C687 780 686 780 686 780C685 780 684 780 684 779C684 779 681 777 678 776C672 774 669 771 673 771C675 771 684 775 684 776C684 777 685 777 686 777C686 777 687 777 687 778C687 779 688 779 688 779C689 779 690 780 690 780C690 781 689 782 688 782C688 782 687 782 687 781ZM441 740C439 739 438 738 438 737C438 736 439 736 443 737C444 738 447 738 448 738C450 737 459 729 459 727C459 726 460 725 461 725C462 724 463 723 463 722C463 722 464 721 464 720C465 720 466 719 466 719C466 718 468 716 469 714C471 712 473 709 474 707C475 705 476 704 477 704C479 704 478 708 476 710C475 711 474 712 474 713C474 713 472 715 471 717C469 719 467 722 467 723C466 723 466 724 465 724C464 724 464 725 464 725C464 726 463 728 462 728C461 729 460 730 460 730C460 731 459 733 457 735C453 740 447 742 441 740ZM864 740C860 739 860 735 863 736C869 738 871 738 874 736C876 735 878 733 878 731C880 728 882 727 882 730C882 732 879 738 876 739C873 741 867 741 864 740ZM398 733C395 732 392 727 392 725C392 723 395 724 395 726C396 729 401 732 404 732C409 732 412 729 418 722C422 717 425 714 425 714C426 714 426 713 426 713C426 712 427 711 428 710C429 709 430 708 434 702C436 699 438 698 438 700C438 702 434 708 432 709C432 709 431 710 431 711C431 711 430 713 429 713C428 714 427 715 427 715C427 717 414 732 412 734C408 735 401 735 398 733ZM433 732C433 731 432 729 432 727C432 724 436 716 437 715C438 715 439 714 439 713C439 713 440 711 441 711C442 710 443 709 443 709C443 708 444 706 446 703C449 699 452 698 452 700C452 702 446 710 445 710C444 710 444 711 444 711C444 712 443 714 442 714C441 715 440 716 440 716C440 717 439 719 437 721C435 724 435 727 437 733C438 736 435 736 433 732ZM900 730C898 729 896 727 896 726C895 725 893 722 891 720C889 718 888 716 888 716C888 715 887 714 886 713C884 712 883 710 883 709C883 709 883 708 882 708C881 708 881 707 880 706C880 705 879 704 878 703C877 701 877 699 878 699C879 699 880 700 881 702C881 703 882 704 882 704C883 704 883 705 884 706C884 707 885 708 887 709C888 710 889 712 889 712C889 712 891 714 892 717C894 719 896 721 896 721C896 724 904 729 908 729C911 729 912 729 912 730C912 733 904 732 900 730ZM849 725C847 723 846 721 846 720C846 720 845 719 844 718C843 718 842 716 842 715C842 715 842 714 841 714C840 714 838 709 838 705C838 702 838 701 840 701C841 701 841 702 841 704C841 709 843 713 845 715C846 716 847 716 847 717C847 717 849 720 851 722C853 724 855 727 855 728C855 730 852 729 849 725ZM878 722C877 719 875 717 874 716C873 715 872 714 872 714C872 713 871 712 870 711C868 710 867 708 867 707C867 707 867 706 866 706C865 706 865 705 865 704C865 704 866 703 866 703C867 703 868 703 868 704C868 705 869 706 870 707C872 708 873 710 873 710C873 711 874 712 875 713C876 713 877 715 877 716C877 716 877 717 878 717C879 717 882 722 882 724C882 727 879 726 878 722ZM392 718C392 717 393 715 394 714C395 713 396 712 396 711C396 711 400 705 406 698C416 685 419 683 425 683C431 683 438 689 438 693C438 696 435 696 435 693C434 690 428 686 425 686C421 686 417 689 408 701C403 708 398 713 398 713C398 713 397 715 396 716C395 720 392 721 392 718ZM918 716C918 715 917 713 916 711C914 710 913 708 913 707C913 706 913 706 912 706C911 706 902 694 902 693C902 692 895 687 893 686C890 686 890 683 893 683C896 683 903 688 903 691C903 691 903 692 904 692C905 692 914 703 914 705C914 705 915 706 915 706C919 708 923 717 920 717C919 717 918 716 918 716ZM877 693C877 689 883 683 887 683C890 683 889 686 886 687C884 687 882 689 881 691C880 694 877 695 877 693ZM783 181C783 179 784 177 789 175C792 173 796 171 796 171C797 171 797 171 797 170C797 169 798 169 798 169C799 169 800 170 800 170C800 171 799 172 798 172C798 172 797 172 797 173C797 173 795 175 792 177C788 179 786 181 786 182C786 182 785 183 784 183C784 183 783 182 783 181Z"/><path fill="#a2d3fb" fill-rule="evenodd" d="M1001 729C1001 728 1000 727 1000 727C999 726 998 725 998 725C998 724 998 723 997 723C994 723 984 697 977 673C972 660 973 660 974 660C975 660 977 664 979 671C985 693 997 721 1001 723C1001 724 1002 725 1002 726C1002 726 1002 727 1003 727C1004 727 1004 728 1004 728C1004 729 1003 730 1002 730C1002 730 1001 729 1001 729ZM955 591C953 581 953 580 954 580C955 580 956 583 957 587C958 591 959 596 960 597C960 598 960 599 959 599C958 599 957 596 955 591ZM944 546C941 532 941 531 942 531C943 531 945 536 947 544C950 558 950 558 949 558C948 558 946 554 944 546ZM844 230C844 229 845 229 851 229C857 229 858 229 858 230C858 232 857 232 851 232C845 232 844 232 844 230Z"/><path fill="#8a45a9" fill-rule="evenodd" d="M596 976C576 973 565 966 558 952C548 931 554 903 570 893L572 892L567 886C559 878 557 872 556 858C556 849 556 848 559 840C565 824 579 813 599 811C606 810 607 810 609 801C611 793 621 781 631 776C645 768 669 768 683 776C694 781 703 793 706 804C707 809 709 810 718 812C734 815 746 824 752 838L756 846L756 857C755 871 753 878 746 886L741 891L746 895C757 905 762 923 758 941C754 959 740 973 722 976C712 978 681 977 674 974C667 971 662 967 659 961C656 956 656 956 653 961C650 966 644 971 637 974C632 976 629 976 615 977C606 977 597 977 596 976ZM625 960C631 958 635 954 636 948C637 936 644 930 657 930C668 930 675 936 677 947C679 958 683 961 702 960C718 960 722 959 730 953C741 942 743 921 733 911C729 906 726 905 718 905C711 905 711 905 707 902C701 895 702 885 709 880C712 878 713 878 719 878C725 878 726 878 729 876C739 866 740 848 730 837C723 829 717 827 700 826L686 826L686 818C686 808 684 802 679 796C666 784 644 784 634 797C628 804 628 807 628 816L628 826L613 826C596 827 591 828 584 836C573 846 572 864 582 873L585 876L594 876C608 876 613 880 613 891C613 903 605 908 593 906C587 905 587 905 583 908C574 913 570 929 575 941C577 946 584 954 588 957C595 960 617 962 625 960Z"/><path fill="#8dbc7f" fill-rule="evenodd" d=""/><path fill="#f98599" fill-rule="evenodd" d="M439 739C435 737 433 732 433 727C433 722 434 720 444 707L450 699L456 699C458 699 463 699 465 698L470 698L470 701C470 704 470 704 474 704C480 704 479 706 465 724C452 740 448 742 439 739ZM863 739C861 738 844 718 840 713C840 711 839 708 839 706L839 701L846 701C850 701 853 701 854 702C854 703 857 703 860 703L867 703L873 711C881 721 883 725 881 731C878 739 871 742 863 739ZM397 732C392 729 391 722 394 716C397 710 416 686 418 685C423 683 429 684 432 686C438 690 440 698 437 703C433 708 414 732 412 733C408 734 400 734 397 732ZM900 729C898 728 880 706 878 702C876 699 877 693 879 689C883 683 891 681 898 685C901 687 919 710 920 714C922 719 920 726 916 729C913 731 903 732 900 729Z"/><g class="eyes"><path fill="#fcfcfa" fill-rule="evenodd" d="M475 698C475 697 476 696 476 696C477 696 478 697 478 698C478 698 477 699 476 699C476 699 475 698 475 698ZM857 696C854 694 853 692 856 692C858 692 862 695 862 697C862 698 860 698 857 696ZM844 694C844 694 845 693 846 693C846 693 847 694 847 694C847 695 846 696 846 696C845 696 844 695 844 694ZM680 694C680 693 681 691 683 691C691 686 702 672 703 663C704 658 705 658 708 661C712 664 712 667 708 669C704 671 702 675 702 677C702 678 699 682 695 685C686 694 680 697 680 694ZM456 692C457 688 470 687 472 691C473 693 471 693 468 692C465 691 464 691 461 692C457 694 456 694 456 692ZM616 684C614 682 612 679 612 678C612 678 611 677 611 677C608 677 606 673 606 668C606 661 608 661 611 670C612 674 614 678 618 681C621 684 623 687 623 688C623 690 620 689 616 684ZM787 688C784 688 781 687 780 686C780 685 777 685 773 685C769 686 767 685 765 684C763 683 758 682 755 681C742 678 733 673 733 669C733 667 734 668 741 671C751 678 758 680 772 679C784 679 785 679 793 676C815 668 830 651 837 627C839 620 840 618 840 580C840 545 839 540 838 534C827 498 795 474 762 480C755 481 742 488 735 493C732 496 729 498 728 498C726 498 727 495 729 494C730 493 732 490 734 488C735 485 739 480 742 476C761 454 782 447 820 447C827 447 834 447 835 447C836 446 839 447 844 451C852 458 866 465 875 468C879 469 882 470 882 470C882 471 885 474 888 478C895 485 902 498 905 510C910 525 910 614 906 629C899 657 877 678 848 687C841 689 796 690 787 688ZM471 687C439 682 413 658 405 627C403 618 402 587 403 544C404 521 404 519 406 511C416 479 441 457 474 450C484 448 512 448 521 450C543 455 560 466 572 482C578 490 577 491 569 486C554 476 532 477 512 488C501 493 487 508 481 519C474 534 473 538 473 579C473 599 473 617 473 620C478 646 496 668 520 677C530 680 544 681 553 679C560 677 576 670 577 667C578 667 579 666 579 666C580 666 581 665 582 664C584 660 591 652 593 652C593 652 594 654 595 655C596 658 596 659 595 662C593 665 589 667 587 666C586 665 582 667 581 669C580 669 579 670 578 670C578 670 577 670 577 671C577 672 563 680 558 681C556 682 550 683 545 683C540 683 531 685 526 686C515 688 481 689 471 687ZM722 663C717 663 716 661 717 656C717 650 719 650 724 657C728 662 729 664 727 664C726 664 724 663 722 663ZM607 649C605 642 607 638 613 638C618 638 618 640 615 643C613 644 612 647 611 648C610 652 607 652 607 649ZM701 648C701 647 699 645 698 643C696 641 694 639 694 638C694 637 699 636 702 636C703 637 704 636 704 634C706 624 706 622 707 622C708 622 710 626 711 630C712 635 713 640 714 641C714 643 712 644 710 642C708 639 705 640 705 642C705 646 704 649 702 649C702 649 701 649 701 648ZM595 645C596 644 597 640 598 637C600 633 601 629 601 628C601 627 602 626 602 626C604 626 604 628 604 634C604 641 604 642 601 643C600 643 599 645 598 645C598 648 595 647 595 645ZM602 622C602 621 603 620 604 620C604 620 605 621 605 622C605 622 604 623 604 623C603 623 602 622 602 622ZM705 566C705 561 705 560 706 560C708 560 708 561 708 566C708 570 708 571 706 571C705 571 705 570 705 566ZM603 556C603 551 603 549 604 549C606 549 607 551 607 556C607 562 606 564 604 564C603 564 603 562 603 556ZM551 559C545 556 529 539 525 532C516 517 523 499 539 494C553 490 567 497 578 514C593 537 585 561 562 561C558 561 554 560 551 559ZM782 560C775 559 769 555 760 546C749 534 746 528 745 519C744 500 762 488 781 495C789 498 801 510 806 521C818 544 805 565 782 560ZM707 539C708 533 708 532 710 532C711 532 711 532 710 538C709 544 706 545 707 539ZM599 528C597 518 597 518 598 518C602 518 604 522 604 529C604 539 602 538 599 528ZM709 530C709 522 722 499 726 499C728 499 727 501 723 506C719 511 713 523 712 528C712 531 709 532 709 530ZM590 506C587 501 586 500 588 500C590 500 594 505 595 508C596 513 593 512 590 506ZM582 496C579 493 578 491 580 491C582 491 587 496 587 498C587 500 585 499 582 496Z"/><path fill="#3a3456" fill-rule="evenodd" d="M524 680C501 675 480 655 474 631C471 621 471 618 471 579C471 536 472 532 479 517C485 506 499 491 510 486C524 478 543 475 556 478C576 482 594 501 602 526L604 536L604 580C605 631 604 631 597 646C589 664 573 676 556 680C548 682 531 682 524 680ZM755 680C732 674 714 655 708 631C707 624 706 619 706 582C706 542 707 540 709 532C713 515 721 502 732 492C771 459 829 483 840 536C842 545 842 548 842 584C841 620 841 623 839 630C832 653 817 670 795 678C787 681 785 681 774 682C764 682 759 682 755 680ZM570 557C579 552 585 544 584 535C582 520 567 500 553 496C542 493 531 498 526 509C520 520 524 529 539 545C553 559 560 562 570 557ZM796 557C800 556 806 550 808 545C811 534 806 521 792 507C784 499 783 498 777 497C766 493 754 498 749 509C744 519 748 529 762 544C776 557 784 561 796 557Z"/><path fill="#fcfcfa" fill-rule="evenodd" d="M552 558C546 555 530 538 526 531C515 512 532 490 552 495C572 499 590 528 584 545C579 557 564 563 552 558ZM783 559C781 559 777 557 775 556C769 553 753 537 750 530C742 516 748 500 763 495C774 492 782 495 794 506C812 525 815 542 803 554C799 557 791 560 787 560C787 560 785 559 783 559Z"/></g><path fill="#3a3456" fill-rule="evenodd" d="M649 700C615 696 594 661 613 640C619 634 624 632 635 629C658 623 684 627 697 638C704 645 705 649 705 658C706 676 693 691 674 698C667 700 655 701 649 700Z"/><g class="hap"><path d="M478 612Q535 538 592 612M712 612Q769 538 826 612" stroke="#3a3456" stroke-width="36" fill="none" stroke-linecap="round"/></g><g class="crz"><g class="sp"><path d="M535 588L536 588L536 588L537 589L537 590L537 591L537 592L536 593L536 593L535 594L533 595L532 595L530 595L529 594L527 593L526 592L524 591L523 589L523 586L523 584L523 582L524 579L525 577L527 574L529 573L532 571L535 570L538 570L542 570L545 571L549 573L552 575L555 578L557 581L558 585L559 590L559 594L558 599L556 603L554 607L550 611L546 614L542 616L536 618L531 618L525 617L520 616L515 613L510 610L506 605L503 600L500 594L499 587L499 581L500 574L503 568L507 562L511 557L517 552L524 549L531 547L538 546L546 547L553 549L561 552L567 557L573 563L577 570L581 578L582 586L583 595L581 603L578 612L574 620L568 627L561 633L553 637L543 640L534 642L524 641L514 639L505 635L497 629L489 622L483 614L479 604L476 594L475 583L476 572L480 562L485 552" stroke="#3a3456" stroke-width="20" fill="none" stroke-linecap="round"/></g><g class="sp"><path d="M774 588L775 588L775 588L776 587L776 586L776 585L776 584L775 583L775 583L774 582L772 581L771 581L769 581L768 582L766 583L765 584L763 585L762 587L762 590L762 592L762 594L763 597L764 599L766 602L768 603L771 605L774 606L777 606L781 606L784 605L788 603L791 601L794 598L796 595L797 591L798 586L798 582L797 577L795 573L793 569L789 565L785 562L781 560L775 558L770 558L764 559L759 560L754 563L749 566L745 571L742 576L739 582L738 589L738 595L739 602L742 608L746 614L750 619L756 624L763 627L770 629L777 630L785 629L792 627L800 624L806 619L812 613L816 606L820 598L821 590L822 581L820 573L817 564L813 556L807 549L800 543L792 539L782 536L773 534L763 535L753 537L744 541L736 547L728 554L722 562L718 572L715 582L714 593L715 604L719 614L724 624" stroke="#3a3456" stroke-width="20" fill="none" stroke-linecap="round"/></g></g><g class="earL"><path fill="#b178e6" fill-rule="evenodd" d="M208 762C178 759 148 743 122 716C86 679 69 630 74 579C79 536 101 500 149 458C187 425 213 397 237 366C261 335 268 325 283 308C323 262 357 242 414 232C424 231 481 230 509 232C519 232 522 232 523 231C523 230 524 233 525 237C528 253 536 270 549 285C557 294 559 299 560 307C561 321 555 331 533 353C500 386 449 421 400 446C393 449 388 453 387 454C386 455 384 463 381 475C374 509 360 571 352 604C350 611 348 619 348 621C347 622 347 625 346 626C346 627 343 634 341 643C332 675 326 693 318 707C315 711 312 717 311 718C309 723 294 738 288 741C286 743 283 745 282 746C281 747 280 748 280 747C279 747 277 748 274 750C253 760 230 764 208 762Z"/><path fill="#a065cf" fill-rule="evenodd" d="M256 757C256 757 259 752 263 746C273 731 286 704 292 684C302 655 307 632 318 574C330 502 342 449 354 414C368 371 391 329 413 305C422 295 424 298 419 314C416 324 408 356 404 375C396 408 389 443 389 448C388 451 388 454 387 454C387 455 385 462 384 469C382 476 380 488 378 495C376 502 373 516 371 526C366 548 363 561 355 592C352 604 349 617 349 620C349 622 347 628 346 632C344 636 342 645 340 651C332 681 324 700 315 714C314 717 312 719 312 720C312 722 294 740 289 743C287 744 284 746 283 747C283 748 281 749 279 749C278 750 272 752 267 754C258 758 256 759 256 757Z"/><path fill="#a2d3fb" fill-rule="evenodd" d="M199 647C186 634 185 633 192 626C201 618 203 608 199 600C192 586 174 584 163 596C154 606 154 606 151 606C148 606 146 604 134 593C121 580 121 579 121 575C121 573 122 570 122 569C124 565 146 540 148 540C152 538 154 539 159 544C163 548 170 552 174 552C180 552 187 547 190 541C194 533 191 523 185 519C175 514 174 510 180 502C191 489 198 483 200 481C207 478 211 480 224 491C227 494 230 496 231 496C231 495 233 493 234 490C238 475 257 468 271 475C280 480 285 488 285 500C285 510 284 513 275 522C271 525 268 528 268 528C268 529 274 534 282 541C296 554 298 557 298 562C298 566 296 570 287 580C283 585 273 597 266 606C247 630 228 652 225 655C222 658 221 658 216 658L210 658L199 647Z"/></g><g class="earR"><path fill="#6aaefb" fill-rule="evenodd" d="M1070 767C1060 766 1045 761 1036 756C1031 754 1027 752 1026 752C1024 751 1004 730 1001 725C998 722 996 719 996 719C995 719 995 718 995 717C995 716 990 706 989 705C988 705 988 704 989 704C989 703 989 703 988 703C988 703 987 702 987 701C987 700 987 698 986 698C986 698 985 697 986 696C986 696 986 695 985 695C984 695 984 695 984 694C985 694 984 693 984 692C983 692 983 691 984 691C984 691 984 690 983 690C982 689 982 688 982 688C983 688 983 687 982 686C981 686 981 685 982 685C982 685 982 684 981 684C980 683 980 682 981 682C981 682 981 681 980 681C980 680 979 679 980 678C980 678 980 677 979 677C978 677 978 676 978 676C979 675 978 674 978 673C977 673 977 672 978 672C978 672 978 671 977 671C977 670 976 669 977 668C977 668 977 667 976 667C976 667 975 666 976 666C976 665 976 664 975 664C974 664 974 663 974 663C975 662 975 661 974 660C973 660 973 659 974 658C974 658 974 657 973 657C972 657 972 656 972 656C973 655 972 654 972 653C971 653 971 652 972 652C972 651 972 650 971 650C970 649 970 648 971 647C971 646 971 645 970 645C969 645 969 644 969 644C970 643 970 642 969 642C968 641 968 640 969 640C969 639 969 638 968 638C968 637 967 636 968 635C968 635 968 634 967 634C967 634 966 633 967 633C967 632 967 631 966 631C966 630 965 629 966 629C966 628 966 627 965 627C965 626 964 625 965 624C965 624 965 622 964 622C964 621 963 620 964 620C964 619 964 619 963 618C963 617 962 616 962 615C962 610 961 606 957 592C955 583 952 571 951 566C950 562 945 542 940 524C936 505 931 483 929 474C927 466 924 456 923 452C922 447 920 442 920 440C919 437 918 430 917 424C913 409 909 386 906 371C896 316 895 313 886 290C877 267 866 250 853 238C846 231 845 231 865 230C896 229 922 234 950 248C967 257 979 265 994 280C1013 298 1020 306 1049 348C1075 385 1092 403 1138 444C1174 474 1190 492 1206 518C1236 566 1240 625 1216 674C1198 713 1163 746 1127 760C1111 766 1085 769 1070 767Z"/><path fill="#5096ee" fill-rule="evenodd" d="M1046 763C1044 762 1039 760 1035 758C1031 756 1028 754 1027 754C1026 754 1005 734 1001 728C987 710 977 679 959 604C950 569 948 560 939 524C935 506 930 484 928 476C926 467 923 457 922 452C921 448 919 443 919 440C918 438 917 431 916 424C912 410 908 387 905 372C897 329 895 321 892 309C887 293 890 292 899 304C918 329 934 360 949 401C953 410 964 449 970 471C982 515 988 543 998 598C1011 676 1021 709 1046 751C1050 757 1053 763 1053 763C1053 764 1051 764 1046 763Z"/><path fill="#fcdc4d" fill-rule="evenodd" d="M1125 661C1119 658 1113 651 1111 644C1110 641 1109 638 1109 638C1109 637 1101 641 1092 645C1075 654 1073 654 1066 651C1060 648 1064 655 1020 571C1003 539 1004 538 1032 524C1048 515 1049 514 1047 513C1046 513 1043 510 1040 507C1034 501 1032 497 1032 489C1032 465 1062 451 1083 466C1088 470 1093 480 1093 486C1093 489 1093 491 1094 491C1095 491 1102 487 1111 483C1128 474 1133 473 1139 476C1143 478 1161 510 1161 515C1161 519 1158 522 1152 524C1141 527 1133 539 1136 548C1141 564 1157 568 1169 556C1173 553 1177 552 1181 554C1183 555 1195 576 1195 581C1197 589 1193 593 1180 600C1174 603 1166 607 1161 610L1153 614L1156 617C1164 626 1166 640 1161 648C1154 661 1139 667 1125 661Z"/></g></g></svg>`;
+
+let UID=0;const M=mood=>DOG(mood,"d"+(UID++));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let j=a.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[a[j],a[r]]=[a[r],a[j]]}return a};
+const say=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(say.h);say.h=setTimeout(()=>e.classList.remove("on"),2000)};
+
+/* ---------- 圖示 ---------- */
+const I={
+fire:(on=true)=>`<svg class="ic" viewBox="0 0 24 24"><path d="M12 1.5c1.2 4.2 6.5 6.3 6.5 12.5a6.5 6.5 0 0 1-13 0c0-3.2 2-5.3 3.2-7.4.1 2.2 1.1 3.2 2.1 3.4C10.6 7 9.9 4.6 12 1.5z" fill="${on?"#ff9600":"#e5e5e5"}"/><path d="M12 12c1.1 2 3.2 3 3.2 5.3a3.2 3.2 0 0 1-6.4 0c0-1.2.9-2.1 1.5-3 .3 1 .9 1.4 1.4 1.5-.1-1.5-.3-2.6.3-3.8z" fill="${on?"#ffc800":"#cfcfcf"}"/></svg>`,
+gem:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#1cb0f6"/><path d="M2 9h20L12 21z" fill="#1899d6"/><path d="M6 3l3 6h6l3-6M9 9l3 12 3-12" fill="none" stroke="#84d8ff" stroke-width="1.3"/></svg>',
+heart:'<svg class="ic" viewBox="0 0 26 24"><path d="M13 23S1 15.5 1 8a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 7.5-12 15-12 15z" fill="#ff4b4b"/><path d="M5 7a3 3 0 0 1 3-2.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/></svg>',
+flag:'<svg class="ic" viewBox="0 0 34 26" style="width:34px"><rect width="34" height="26" rx="6" fill="#ce82ff"/><rect y="18" width="34" height="8" fill="#a560e8"/><rect y="18" width="34" height="8" rx="6" fill="#a560e8"/><path d="M17 5v4M17 9q-2 6-8 9M17 9q2 6 8 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+home:'<svg class="ic" viewBox="0 0 32 32"><path d="M5 15 16 5l11 10v12a2 2 0 0 1-2 2h-6v-8h-6v8H7a2 2 0 0 1-2-2z" fill="#ffc800"/><path d="M2.5 16 16 3.5 29.5 16" stroke="#ff4b4b" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="13" y="20" width="6" height="9" rx="1" fill="#a8743f"/></svg>',
+shield:(c1="#ffc800",c2="#ff9600")=>`<svg class="ic" viewBox="0 0 32 36"><path d="M16 2l13 5v10c0 8-6 14-13 17C9 31 3 25 3 17V7z" fill="${c1}"/><path d="M16 2v32C9 31 3 25 3 17V7z" fill="${c2}"/><path d="M11 18l3.5 3.5L21 14" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+chest:(open=false)=>`<svg class="ic" viewBox="0 0 64 58">${open?'<path d="M8 22 L14 4 H50 L56 22z" fill="#c98c4f"/><path d="M14 4h36l-3 8H17z" fill="#a8743f"/><circle cx="32" cy="18" r="6" fill="#1cb0f6"/><circle cx="22" cy="20" r="4" fill="#ffc800"/><circle cx="42" cy="20" r="4" fill="#ff4b4b"/>':'<path d="M6 26a26 16 0 0 1 52 0z" fill="#c98c4f"/><path d="M14 14a20 10 0 0 1 36 0" stroke="#a8743f" stroke-width="3" fill="none"/>'}<rect x="6" y="24" width="52" height="30" rx="6" fill="#a8743f"/><rect x="6" y="24" width="52" height="6" fill="#ffc800"/><rect x="6" y="46" width="52" height="4" fill="#8b5a2b"/><rect x="26" y="24" width="12" height="15" rx="3" fill="#ffc800"/><circle cx="32" cy="31" r="2.5" fill="#8b5a2b"/></svg>`,
+shop:'<svg class="ic" viewBox="0 0 32 32"><rect x="5" y="13" width="22" height="16" rx="2" fill="#fff" stroke="#d0d7de" stroke-width="2"/><path d="M3 13l3-9h20l3 9z" fill="#ff4b4b"/><path d="M9 4l-1.5 9M14 4l-.5 9M18 4l.5 9M23 4l1.5 9" stroke="#fff" stroke-width="2"/><rect x="13" y="19" width="6" height="10" rx="1" fill="#1cb0f6"/></svg>',
+prof:'<svg class="ic" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ce82ff"/><circle cx="16" cy="13" r="5.5" fill="#fff"/><path d="M6.5 25.5a10.5 8 0 0 1 19 0" fill="#fff"/></svg>',
+crown:'<svg class="ic" viewBox="0 0 32 32"><path d="M4 10l6.5 6L16 6l5.5 10L28 10l-3 16H7z" fill="#ffc800"/><rect x="7" y="23" width="18" height="5" rx="1.5" fill="#ff9600"/><circle cx="16" cy="18" r="2.6" fill="#ff4b4b"/><circle cx="10" cy="20" r="1.8" fill="#1cb0f6"/><circle cx="22" cy="20" r="1.8" fill="#58cc02"/></svg>',
+star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/></svg>',
+dumb:'<svg viewBox="0 0 24 24"><path d="M2.5 9.5h2v5h-2zM19.5 9.5h2v5h-2zM4.5 7h3.2v10H4.5zM16.3 7h3.2v10h-3.2zM7.7 10.8h8.6v2.4H7.7z" fill="currentColor"/></svg>',
+pen:'<svg viewBox="0 0 24 24"><path d="M4 20l1.2-5L16 4.2l3.8 3.8L9 18.8z" fill="currentColor"/><path d="M3.5 21.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+trophy:'<svg viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H3.5v1.5A4 4 0 0 0 7.5 10.5M17 5h3.5v1.5a4 4 0 0 1-4 4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10.5 13h3v4h-3zM7 18h10v3H7z" fill="currentColor"/></svg>',
+book:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+bolt:'<svg class="ic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc800"/></svg>',
+clock:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#1cb0f6"/><path d="M12 7v5l3 2" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+target:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#58cc02"/><circle cx="12" cy="12" r="6" fill="#fff"/><circle cx="12" cy="12" r="2.6" fill="#58cc02"/></svg>',
+ice:'<svg class="ic" viewBox="0 0 64 64"><path d="M32 6l20 12v28L32 58 12 46V18z" fill="#84d8ff"/><path d="M32 6l20 12-20 12-20-12z" fill="#ddf4ff"/><path d="M32 30v28" stroke="#1cb0f6" stroke-width="2"/><path d="M24 40q8-6 16 0" stroke="#1899d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+potion:'<svg class="ic" viewBox="0 0 64 64"><rect x="26" y="6" width="12" height="10" rx="2" fill="#a8743f"/><path d="M24 16h16v8l10 14a12 12 0 0 1-10 18H24a12 12 0 0 1-10-18l10-14z" fill="#ddf4ff"/><path d="M15 40h34a12 12 0 0 1-9 16H24a12 12 0 0 1-9-16z" fill="#ce82ff"/><circle cx="26" cy="46" r="3" fill="#fff" opacity=".6"/></svg>',
+ticket:'<svg class="ic" viewBox="0 0 64 64"><path d="M8 18h48v8a6 6 0 0 0 0 12v8H8v-8a6 6 0 0 0 0-12z" fill="#ff9600"/><path d="M40 18v28" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M16 30h16M16 36h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+hearts3:'<svg class="ic" viewBox="0 0 64 64"><path d="M32 54S10 40 10 26a11 11 0 0 1 22-4 11 11 0 0 1 22 4c0 14-22 28-22 28z" fill="#ff4b4b"/><path d="M20 24a6 6 0 0 1 6-5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".6"/></svg>',
+bone:'<svg class="ic" viewBox="0 0 64 64"><path d="M18 26a7 7 0 1 1 6-10l16 16a7 7 0 1 1 10 6 7 7 0 1 1-6 10L28 32a7 7 0 1 1-10-6z" fill="#f9f1f0" stroke="#e8d7d3" stroke-width="3" transform="rotate(10 32 32)"/></svg>',
+sound:'<svg class="ic" viewBox="0 0 24 24" style="color:var(--mute)"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+mute:'<svg class="ic" viewBox="0 0 24 24" style="color:var(--mute)"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+bulb:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2z" fill="#ffc800"/><rect x="8.5" y="19" width="7" height="3" rx="1.2" fill="#afafaf"/></svg>',
+x:'<svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+no:'<svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#4b6496" stroke-width="3" stroke-linecap="round"/></svg>',
+yes:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#58cc02"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const PIC={
+bed:'<rect x="16" y="28" width="10" height="46" rx="4" fill="#a8743f"/><rect x="94" y="42" width="10" height="32" rx="4" fill="#a8743f"/><rect x="20" y="46" width="80" height="20" rx="6" fill="#1cb0f6"/><rect x="28" y="36" width="24" height="14" rx="7" fill="#fff" stroke="#c9d3db" stroke-width="2"/><path d="M48 46h52v14H48z" fill="#84d8ff"/><path d="M74 14h10l-10 10h10M90 6h7l-7 7h7" stroke="#ce82ff" stroke-width="3" fill="none" stroke-linejoin="round"/>',
+party:'<path d="M38 56q4 14-2 28M62 50q-2 16 2 34M84 58q-6 12-2 26" stroke="#9aa5ad" stroke-width="2" fill="none"/><ellipse cx="38" cy="36" rx="15" ry="18" fill="#ff4b4b"/><ellipse cx="62" cy="30" rx="15" ry="18" fill="#ffc800"/><ellipse cx="84" cy="40" rx="15" ry="18" fill="#1cb0f6"/><circle cx="33" cy="29" r="4" fill="#fff" opacity=".5"/><rect x="12" y="14" width="6" height="6" fill="#58cc02" transform="rotate(20 15 17)"/><rect x="102" y="18" width="6" height="6" fill="#ce82ff" transform="rotate(-25 105 21)"/><rect x="104" y="66" width="6" height="6" fill="#ff9600"/>',
+coffee:'<path d="M48 10q-6 8 0 14t0 14M62 8q-6 8 0 14t0 14" stroke="#c9d3db" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="58" cy="78" rx="38" ry="7" fill="#c9d3db"/><path d="M30 42h56l-6 32H36z" fill="#fff" stroke="#c9d3db" stroke-width="2"/><path d="M86 48q14 0 12 12t-16 8" stroke="#c9d3db" stroke-width="5" fill="none"/><ellipse cx="58" cy="42" rx="28" ry="5" fill="#a8743f"/>',
+mic:'<rect x="46" y="8" width="28" height="44" rx="14" fill="#4b4b4b"/><path d="M50 18h20M50 26h20M50 34h20" stroke="#777" stroke-width="2"/><path d="M36 40q0 24 24 24t24-24" stroke="#ff4b4b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 64v14M44 80h32" stroke="#ff4b4b" stroke-width="5" stroke-linecap="round"/><path d="M20 22l8 4M18 40h9M100 22l-8 4M102 40h-9" stroke="#ffc800" stroke-width="4" stroke-linecap="round"/>',
+cal:'<rect x="22" y="16" width="76" height="64" rx="8" fill="#fff" stroke="#c9d3db" stroke-width="2"/><path d="M22 24a8 8 0 0 1 8-8h60a8 8 0 0 1 8 8v8H22z" fill="#ff4b4b"/><path d="M40 10v12M80 10v12" stroke="#4b4b4b" stroke-width="5" stroke-linecap="round"/><g fill="#c9d3db"><circle cx="38" cy="46" r="4"/><circle cx="54" cy="46" r="4"/><circle cx="70" cy="46" r="4"/><circle cx="86" cy="46" r="4"/><circle cx="38" cy="62" r="4"/><circle cx="54" cy="62" r="4"/></g><circle cx="78" cy="64" r="11" fill="#58cc02"/><path d="M72 64l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+list:'<rect x="28" y="12" width="64" height="72" rx="8" fill="#a8743f"/><rect x="34" y="20" width="52" height="58" rx="4" fill="#fff"/><rect x="48" y="8" width="24" height="10" rx="4" fill="#9aa5ad"/><g stroke-linecap="round"><path d="M40 34l4 4 7-7M40 50l4 4 7-7M40 66l4 4 7-7" stroke="#58cc02" stroke-width="3" fill="none"/><path d="M58 35h20M58 51h20M58 67h14" stroke="#c9d3db" stroke-width="4"/></g>',
+dice:'<rect x="18" y="26" width="42" height="42" rx="9" fill="#fff" stroke="#c9d3db" stroke-width="2" transform="rotate(-14 39 47)"/><g fill="#ff4b4b" transform="rotate(-14 39 47)"><circle cx="29" cy="37" r="4"/><circle cx="39" cy="47" r="4"/><circle cx="49" cy="57" r="4"/></g><rect x="62" y="22" width="40" height="40" rx="9" fill="#ce82ff" transform="rotate(18 82 42)"/><g fill="#fff" transform="rotate(18 82 42)"><circle cx="73" cy="33" r="3.5"/><circle cx="91" cy="33" r="3.5"/><circle cx="73" cy="51" r="3.5"/><circle cx="91" cy="51" r="3.5"/></g>',
+plane:'<path d="M14 70q20-6 34-20" stroke="#c9d3db" stroke-width="3" stroke-dasharray="5 6" fill="none" stroke-linecap="round"/><path d="M48 46L106 14 80 74 66 56z" fill="#1cb0f6"/><path d="M106 14L66 56l-4 18 12-14" fill="#1899d6"/><path d="M48 46l58-32-40 42z" fill="#84d8ff"/>'
+};
+const pic=k=>`<svg viewBox="0 0 120 90" aria-hidden="true">${PIC[k]}</svg>`;
+const spkI=s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+const turtle='<svg width="38" height="38" viewBox="0 0 40 40"><ellipse cx="19" cy="24" rx="12" ry="8" fill="#fff"/><path d="M9 24q10-16 20 0" fill="#d7f1ff"/><circle cx="33" cy="22" r="4" fill="#fff"/><path d="M11 30v4M27 30v4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+const micI='<svg width="30" height="30" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+const okI='<svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- 題庫（心理測驗沒有錯的答案） ---------- */
+const Q=[
+{t:"select",k:"新詞彙",p:"「要確欸」是什麼意思？",b:"你說你一晚寫完報告？要確欸。",o:[["我不相信你，但我不想吵架","read","您選擇了最省力的懷疑方式。我們也常對自己說這句。"],["請提供證據、出處與附件","work","您把一句口頭禪當成了正式查核流程。如果對方真的一晚寫完，您寧可相信他是秦始皇。"],["我很想相信，但我的心不允許","drama","您連懷疑都帶著感情。我們 2.5 人看了，破防。"],["要確欸（直接複製貼上）","sticker","以梗回梗，最高效率。對話在此結束，雙方都很滿意。"]]},
+{t:"image",k:"選出正確的圖片",p:"選出最能代表「芭比Q了」的圖片",o:[["床（鬧鐘響了第三次）","whatever","您選擇躺著接受芭比Q。我們尊重這種平靜。","bed"],["派對（隔天早八）","later","派對當下很快樂。芭比Q是明天早上的您負責的。","party"],["第五杯咖啡","night","第五杯咖啡代表今晚也不用睡了。凌晨三點見。","coffee"],["行事曆（三個行程撞同一天）","work","您的芭比Q是排程衝突。這種芭比Q最難滅火。","cal"]]},
+{t:"listen",k:"聽聽看",p:"朋友傳來一則語音訊息，您的反應是",say:"欸你看那個影片沒，我被硬控了一整個下午。",o:[["「哪個，傳給我」","sticker","您也被硬控了。現在是兩個人一起浪費下午。"],["「我也是，我還沒吃午餐」","drama","硬控的副作用是忘記吃飯。我們 2.5 人也是。"],["（已讀）","read","您選擇不被硬控。很強，也有點冷。"],["「晚點看，下次聊」","later","「晚點」與「下次」是同一個時間點：不存在。"]]},
+{t:"fill",k:"完成句子",p:"選出最適合填進空格的詞",s:["事情做不完的時候，我的內心是","。"],o:[["從從容容，游刃有餘","work","您的外表確實從容。內心的部分，我們不追問。"],["匆匆忙忙，連滾帶爬","drama","誠實。這份測驗也是這樣做出來的。"],["歸剛欸都在加班","night","台語正字是「規工」。我們查過了，因為我們也規工在加班。"],["都可以啦","whatever","事情做不完也都可以。您的心態令人羨慕。"]]},
+{t:"bank",k:"用字塊回覆",p:"朋友在限動發了一張自拍。請用字塊留言",b:"（一張自拍）",tiles:[["建議",""],["手臂加強","work"],["尊嘟假嘟","sticker"],["已購買","later"],["小孩愛吃","later"],["我沒了","drama"],["好看","elder"],["（已讀）","read"],["尬電","night"]],
+ fbk:{work:"「建議手臂加強」出現在自拍底下。對方已經在研究要不要辦健身房會員。",sticker:"尊嘟假嘟。對方不知道您是在稱讚還是懷疑，我們也不知道。",later:"這則留言跟照片毫無關係，所以非常完美。小孩應該也很愛吃。",drama:"「我沒了」。對方很開心，您的朋友則開始擔心您。",elder:"一句樸實的「好看」。您的長輩魂正在甦醒。",read:"您在留言區留了「已讀」。這是一種很新的社交方式。",night:"您在朋友的自拍底下留了「尬電」。對方不確定這是不是稱讚，但覺得很震撼。",whatever:"您只留了「建議」兩個字。建議什麼，我們也很想知道。"}},
+{t:"match",k:"配對",p:"請將以下事件配對到您當下會說的話",pfx:"報告沒存檔時，您會說",L:["報告沒存檔","看到喜歡的人","朋友說他要早睡","被叫全名"],R:[["芭比Q了","drama"],["我沒了","sticker"],["要確欸","read"],["不敢相信","night"]],fb:{drama:"我們 2.5 人上個月也芭比Q了一次。那份檔案叫「最終版_真的最終版3」。",sticker:"某種意義上，報告確實沒了。您也是。",read:"您對自己的報告說「要確欸」。這是一種很高級的冷靜。",night:"不敢相信。但凌晨三點，您還是會重寫一遍。"}},
+{t:"dialog",k:"完成對話",p:"請選出您會回覆的那一句",chat:"我跟你說，我昨天在路邊看到一隻水豚，牠超級 chill……",o:[["「卡皮巴拉 YYDS」","sticker","您用兩個流行語完成了一則回覆。效率極高。"],["「不可能……吧？」","drama","您的懷疑裡帶著期待。我們也希望那是真的水豚。"],["「照片呢？沒圖沒真相」","work","對方傳來一張模糊的棕色物體。可能是水豚，可能是垃圾袋。"],["「我再 ven 一次，你在哪看到的」","night","您很有儀式感地再問了一次。對方開始懷疑自己。"]]},
+{t:"speak",k:"說出這句話",p:"請大聲念出這句話",say:"回答我，Look in my eyes。",ok:"您在公共場合大聲質問空氣。空氣沒有回答，但旁邊的人都看著您的 eyes。",no:"「現在不能說話」。這是您今天第三次逃避回答。我們不追問，只是記錄。"},
+{t:"type",k:"寫出你的回覆",p:"朋友在凌晨傳來訊息，請回覆",b:"睡了嗎（凌晨 2:47）",t4:{no:["read","您回了「不」。對方：「不什麼？」對話因此延長到四點。"],short:["read","您回得很短。對方以為您在生氣，您其實只是想睡。"],hot:["night","您的回覆比對方還長。今晚兩個人都不用睡了。晚安，瑪卡巴卡。"],mid:["whatever","回得剛剛好。對方決定把明天要說的事今晚一次說完。"]}},
+{t:"image",k:"選出正確的圖片",p:"選出代表「質疑、理解、成為」的圖片",o:[["寫著「我才不會排隊」的清單","work","清單第二天就被劃掉了。這就是成為。","list"],["排了兩小時才買到的咖啡","later","質疑、理解、成為、發限動。來都來了，照片還是要拍。","coffee"],["盲盒（第 12 個）","whatever","您說只買一個。這是第十二個。我們不評論。","dice"],["飛去排隊的紙飛機","night","您已經理解了，只是身體還沒出發。","plane"]]},
+{t:"select",k:"翻譯這句話",p:"把講道理的人說的話，翻成玻璃心聽到的版本",b:"你這樣不太合理。",o:[["「我只是陳述事實」","work","講道理的人說完就去吃飯了。玻璃心在原地破防了一整晚。"],["「他是不是討厭我」","drama","玻璃心可以從一個句號判讀對方生氣。本題回饋也有句號，請不要多想。"],["「不可能……吧？」","night","一句話同時表達了震驚、受傷與期待。很有效率的破防。"],["（傳了一張狗狗轉圈貼圖）","sticker","您用貼圖化解衝突。對方回了一張貓咪轉圈。和好了。"]]},
+{t:"select",k:"新詞彙",p:"「67」是什麼意思？",b:"67。",o:[["沒有意思，這就是重點","whatever","您完全理解了 67。我們 2.5 人還在研究，目前進度：6。"],["身高 6 呎 7 吋","work","您給出了唯一有根據的答案。全場只有您在認真。"],["雙手上下擺動","sticker","您已經在做那個手勢了。我們看到了，請不要停。"],["我不知道，但我會跟著喊","later","您不理解，但您參與。這就是 2026 年。"]]},
+{t:"dialog",k:"完成對話",p:"請選出您會回覆的那一句",chat:"我跟你說，我是竟然人，你是居然人吧？",o:[["「竟然被你發現了」","sticker","您用一句話證明自己是竟然人。對方很滿意。"],["「居然被你發現了」","drama","您是居然人。溫和、觀察入微，而且現在有點受傷。"],["「這兩個有差嗎」","work","我們 2.5 人開會兩小時，結論是：有差，但說不出來。"],["「都可以」","whatever","您拒絕被分類。這本身也是一種分類，叫「都可以人」。"]]},
+{t:"write",k:"手寫題",p:"請照著描出這個字。寄了的寄",ch:"寄"},
+{t:"write",k:"手寫題",p:"請照著描出這個字。超派的派",ch:"派"},
+{t:"select",k:"新詞彙",m:2,p:"「汪」是什麼意思？",b:"汪。",o:[["我想一個人靜靜","read","Puzz 確認牠就是這個意思。我們不知道牠為什麼要特地說出來。"],["快來陪我玩","sticker","Puzz 已經把球放在您腳邊。這不是請求，是通知。"],["根據目前資料，無法判定","work","您以邏輯分析了一聲狗叫。Puzz 很感動，牠從來沒被這麼認真對待過。"],["汪（我沒了）","drama","您直接以狗語回覆，還附上心情。Puzz 認定你們現在是家人了。"]]},
+{t:"image",k:"選出正確的圖片",m:2,p:"「星期一」",o:[["一張床（正在硬控您）","whatever","床說再五分鐘。床上週也這樣說。","bed"],["第七杯咖啡","work","第七杯是計畫內的。第八杯才是失控。","coffee"],["寫了一半的人生清單","elder","清單第三項是「寫完清單」。目前進度：第二項。","list"],["飛往星期五的紙飛機","later","飛行時間四天，途中無法下機。","plane"]]},
+{t:"fill",k:"完成句子",m:2,p:"選出最適合填進空格的詞",s:["我的人格是一顆","。"],o:[["荷包蛋（全熟）","work","您連人格的熟度都控制好了。"],["荷包蛋（半熟）","whatever","半熟代表還有可能性，也代表有一點危險。"],["溏心蛋","drama","外表冷靜，裡面在流。我們懂。"],["包在高麗菜裡的水煮蛋","elder","據說這樣煮蛋就不會散開。您是一位很有生活智慧的高級大人。"]]},
+{t:"dialog",k:"完成對話",m:3,p:"Puzz 有話要說。請回覆牠",chat:"（Puzz 盯著您看了十分鐘）",o:[["「回答我，Look in my eyes」","night","您們已互相凝視二十分鐘。Puzz 沒有回答，因為牠是狗。"],["「你要什麼？跟我說」","sticker","Puzz 表示牠要的是您，然後是罐頭。順序可能相反。"],["分析：飢餓 60%、無聊 40%","work","分析正確。Puzz 的無聊因為被分析，已上升至 80%。"],["一起哭","drama","沒有人知道為什麼要哭。哭完感覺好多了。"]]},
+{t:"match",k:"配對",m:3,p:"請將以下情緒配對到正確的早餐",pfx:"焦慮配上",L:["焦慮","快樂","空虛","星期一"],R:[["蘿蔔糕","work"],["鮪魚蛋餅","sticker"],["冰奶茶（真冰涼）","drama"],["一份空氣","read"]],fb:{work:"方正的蘿蔔糕可以壓住焦慮。這是 0.5 人提出的理論，未經驗證。",sticker:"焦慮的時候吃鮪魚蛋餅，至少鮪魚是開心的。我們也不確定。",drama:"熱甲扣八的焦慮，配一口真冰涼。焦慮沒有消失，但變甜了。",read:"焦慮配空氣。您選擇了最安靜的早餐。我們尊重，也有點擔心。"}},
+{t:"write",k:"手寫題",m:3,p:"請照著描出這個字。這題是 Puzz 出的",ch:"汪"},
+{t:"listen",k:"聽聽看",m:3,p:"Puzz 說了一段話。請選出牠的意思",say:"汪汪汪，汪汪。汪？",o:[["「我今天想早點睡」","read","翻譯正確。但牠下午已經睡了九個小時。"],["「我們去公園，現在，馬上」","sticker","Puzz 已叼著牽繩站在門口。牠站很久了。"],["「你的行事曆排錯了」","elder","Puzz 指出您星期三排了兩個行程。我們也很驚訝牠看得懂。"],["「其實我沒有要說什麼」","whatever","牠只是想叫叫看。很多人發限動也是這樣。"]]},
+{t:"speak",k:"說出這句話",m:4,p:"請用狗語大聲念出來",say:"汪。",ok:"發音標準。附近有三隻狗回應了您，其中一隻是 Puzz。",no:"「現在不能說話」以狗語表示為「……」。Puzz 表示完全理解。"},
+{t:"type",k:"寫出你的回覆",m:4,p:"Puzz 傳訊息給您了。請回覆",b:"汪（凌晨 3:00）",t4:{no:["read","Puzz 已讀了您的拒絕。牠決定繼續傳。"],short:["sticker","Puzz 收到了。牠舔了一下螢幕，表示珍惜。"],hot:["drama","Puzz 看不懂字，但感受到了熱情。尾巴已經搖到起飛。"],mid:["whatever","Puzz 回覆：「汪。」對話結束。"]}},
+{t:"image",k:"選出正確的圖片",m:4,p:"選出正確的「您」",o:[["您（被硬控中）","read","看起來還沒開機。我們不會打擾您。","@normal"],["您（發薪日，很便很划）","later","這是您一個月中最外向的一天。","@happy"],["您（群組 99+，破防中）","drama","眼睛在轉，但大腦在整理重點。我們看得出來。","@crazy"],["您（被叫全名，社死）","work","被叫全名的瞬間，人生跑馬燈已播放完畢。","@flip"]]},
+{t:"select",k:"最後一題",m:4,p:"請問您是誰",b:"我們沒事。我們沒事。我們沒事。",o:[["一個人","read","一個人也很好。我們 2.5 人有時候也想當一個人。"],["一位初級大人","elder","會上班，但報稅還是要問媽媽。歡迎加入。"],["2.5 人","work","您跟我們一樣。歡迎加入團隊。不支薪，但是有狗。"],["Puzz","drama","您是 Puzz。Puzz 是您。這份測驗從一開始，就是 Puzz 出給 Puzz 的。"]]},
+{t:"dark",k:"",m:3,p:"",lines:["……","我們看得到您。","您現在正在滑手機。","對，就是這支。","您已經被這個測驗硬控了 6 分 7 秒。","我們不是在怪您。","……請記得喝水。"],fb:"我們只是關心您。燈等一下會自己開。"},
+{t:"slot",k:"限時活動",m:3,p:"恭喜您被選中"},
+{t:"dodge",k:"小遊戲",m:4,p:"請操控 Puzz，閃避人生"},
+{t:"select",k:"Puzz 的請求",m:4,p:"Puzz 要您摸牠",b:"（Puzz 已經躺好了）",o:[["好","whatever","您說好。Puzz 認為這個回答缺乏熱情，但牠接受。"],["好的","work","「好的」已收到。Puzz 將此視為具有法律效力的承諾。"],["好喔","later","Puzz 聽出您的「喔」裡有一點勉強。牠不在意，牠只在意肚子。"],["（被迫點頭）","drama","您的頭被 Puzz 用鼻子推了一下。這算點頭。"]]},
+{t:"dark",k:"",m:4,p:"",lines:["燈關了。","別緊張。","我們只是想告訴您一件事。","您已經玩這個玩了很久了。","我們 2.5 人很感動。我們都破防了。","如果您現在離開，我們不會怎樣。","……我們只會一直等。","Puzz 也會。","Puzz 正在吃您的選項。"],fb:"謝謝您留下來。剛才 Puzz 真的吃了一個選項，我們會讓牠吐出來。"}
+];
+const ALL=[11,5,17,7,12,26,18,19,27,14,20,21,29,28,22,30,23,24,25];
+const LANG={
+read:{n:"已讀不回語",c:["#1cb0f6","#d8f1ff"],ch:"讀",sp:"約 3.2 億人",ph:"（已讀）",d:"以沉默為主要文法的語言。母語人士閱讀訊息後可完全不留下回應，且不會感到愧疚。我們也收到過很多次。",hard:"長輩圖語",next:"貼圖語"},
+night:{n:"凌晨三點語",c:["#1b2a5a","#ffc800"],ch:"3",sp:"約 1.1 億人（只在半夜上線）",ph:"欸你睡了嗎，我突然想到一件事",d:"白天幾乎不開口，凌晨三點流利程度足以撰寫論文。動詞時態僅有「等一下」與「明天再說」兩種。",hard:"職場敷衍語",next:"已讀不回語"},
+drama:{n:"內心戲語",c:["#ce82ff","#ffd6f0"],ch:"戲",sp:"約 4.7 億人，但沒人說出口",ph:"沒事，我很好",d:"全程於腦內進行的語言。口頭表示「沒事」的同時，腦內已播畢三季與一部電影版。",hard:"已讀不回語",next:"隨便語"},
+whatever:{n:"隨便語",c:["#58cc02","#d7ffb8"],ch:"隨",sp:"約 8 億人",ph:"都可以啊，你決定",d:"詞彙量僅一個字，意義共三十七種。母語人士說「隨便」時，心中通常已有答案，只是不打算告訴您。",hard:"職場敷衍語",next:"好啊下次約語"},
+sticker:{n:"貼圖語",c:["#ff9600","#ffe08a"],ch:"貼",sp:"約 12 億人",ph:"（傳了一張狗狗轉圈的貼圖）",d:"無須打字的語言。母語人士僅以三張貼圖即可完成告白、爭執與和好。",hard:"已讀不回語",next:"內心戲語"},
+later:{n:"好啊下次約語",c:["#ff4b4b","#ffdfe0"],ch:"約",sp:"約 6 億人（下次一定）",ph:"好啊，下次約",d:"此語言缺乏「下次」的未來式，所有約定均停留於說出口的當下。熱情屬實，行事曆空白。",hard:"職場敷衍語",next:"隨便語"},
+work:{n:"職場敷衍語",c:["#4b4b4b","#c9d3db"],ch:"收",sp:"約 9 億人（上班時間限定）",ph:"收到，我再確認一下",d:"文法嚴謹、語氣客氣、內容為零。熟練者可使用「好的沒問題」婉拒世界上任何一件事。",hard:"凌晨三點語",next:"貼圖語"},
+elder:{n:"長輩圖語",c:["#ff4b4b","#ffe600"],ch:"早",sp:"約 5 億人（每天早上 6 點準時上線）",ph:"早安，平安喜樂，記得多喝水",d:"以發光花朵與超大字體為主要文法。母語人士每日清晨向全世界問候，出席率高於我們團隊的 2.5 人。",hard:"已讀不回語",next:"內心戲語"}};
+const L2={E:"later",I:"read",S:"sticker",N:"night",T:"work",F:"drama",J:"elder",P:"whatever"};
+const addSc=a=>{for(const k in a){const g=L2[k]||k;LS.sc[g]=(LS.sc[g]||0)+a[k]}};
+const TYPE2LANG_UNUSED={ISTP:"read",ISTJ:"read",INTP:"night",INTJ:"night",INFJ:"drama",INFP:"drama",ISFP:"whatever",ISFJ:"whatever",ENFP:"sticker",ESFP:"sticker",ESTP:"later",ENTP:"later",ESTJ:"work",ENTJ:"work",ESFJ:"elder",ENFJ:"elder"};
+const LEVEL=[[20,"A1","初學者","僅能使用「嗯」進行溝通。"],[26,"A2","基礎","能以「喔」回應大部分情況。"],[32,"B1","中級","能在群組中存活。"],[40,"B2","中高級","能與同語言人士對話至天亮。"],[50,"C1","高級","夢話亦使用此語言。"],[101,"C2","母語人士","您即是此語言本身。"]];
+const flag=(L,w=120)=>`<svg viewBox="0 0 60 42" width="${w}" style="width:${w}px;height:auto;margin:0 auto;border-radius:${w/10}px;box-shadow:0 4px 0 rgba(0,0,0,.12)"><rect width="60" height="42" rx="6" fill="${L.c[1]}"/><path d="M0 6a6 6 0 0 1 6-6h12v42H6a6 6 0 0 1-6-6z" fill="${L.c[0]}"/><text x="39" y="29" text-anchor="middle" font-size="22" font-weight="900" fill="${L.c[0]}" font-family="Noto Sans TC,Nunito,sans-serif">${L.ch}</text></svg>`;
+const PR=["已記錄。","收到，感謝您的誠實。","我們尊重您的選擇。","了解。我們消化一下。","已存檔，不會外流。","好的。我們沒事。","感謝作答。"];
+const MAD={
+chk:["檢查","檢查","檢查（請溫柔）","交給命運","相信 Puzz"],
+skip:["跳過","跳過","逃避","逃避現實","汪"],
+hp:["5","5","5？","∞+1","汪"],
+kind:["","（應該吧）","（大概）","（我們也不確定）","（Puzz 出的）"],
+num:[["1","2","3","4"],["1","2","3","4"],["1","2","3","π"],["1","1","1","1"],["一","貳","∑","汪"]],
+hint:[[],["提示：答案在您心裡。","提示：沒有錯的答案。要確欸。"],["提示：請把手機轉 90 度再作答。轉回來也可以。","提示：Puzz 剛剛偷看了答案，牠說都可以。","提示：不知道選什麼的話，請選您最不想承認的那個。","提示：本題很便很划，請放心作答。","提示：都玩到這裡了，來都來了。"],["提示：請用左手作答。如果您是左撇子，請用右腳。","提示：這題的答案上週被 Puzz 吃掉了。","提示：深呼吸。我們 2.5 人也在一起深呼吸。","提示：您已經腦霧了。我們也是。"],["提示：提示。","提示：汪汪，汪。（翻譯：都可以）","提示：本提示由 Puzz 獨立撰寫。我們沒有審稿，我們已經放棄了。","提示：我們沒事。","提示：67。"]],
+pr:[null,null,["已記錄。應該吧。","收到。要確欸。","本答案已轉交 Puzz 審核。"],["正確。也不正確。都正確。","Puzz 已將此答案吃掉。","不敢相信。","我們破防了。","尬電。","已存檔於 Puzz 的肚子裡。"],["我們沒事。我們沒事。我們沒事。","汪。","YBSG。","67。","芭比Q了。","來都來了。","答案已上傳至宇宙。"]]};
+const lvNow=()=>Math.min(4,Math.max(LS.lv0||0,Q[LS.qs[LS.i]].m||0,LS.final?2+Math.floor(LS.i/LS.qs.length*3):0));
+
+
+/* ---------- 單元與關卡 ---------- */
+const UNITS=[
+{c:"#58cc02",d:"#58a700",n:"第 1 部分，第 1 單元",t:"人格母語入門",g:"本單元介紹各種人格母語的日常用語。教材由 Doulingo 團隊全體 2.5 人編寫，若有疏漏，我們已在檢討。重點句型：「要確欸」，意思是我不信，但我不想吵架。",
+ nodes:[{k:"l",q:[0,1,2,13]},{k:"l",lv:1,q:[3,4,6,8]},{k:"c"},{k:"p",lv:2,q:[9,10,15,16]},{k:"t"}]}
+];
+const FLAT=[];UNITS.forEach((u,ui)=>u.nodes.forEach((n,ni)=>FLAT.push({...n,ui,ni})));
+const OFF=[0,-48,-72,-48,0,48,72,48];
+const NODE_NAME={l:"課程",p:"練習",w:"手寫練習",c:"寶箱",t:"人格檢定"};
+
+/* ---------- 存檔 ---------- */
+const DEF={mute:false,dq:{},home:false,gems:500,xp:0,streak:0,last:"",done:0,day:"",xpDay:0,lessDay:0,hes:false,claimed:[],type:null,sup:false,dbl:false,freeze:0,week:[]};
+let S;
+try{S={...DEF,...JSON.parse(localStorage.getItem("doulingo")||"{}")}}catch(e){S={...DEF}}
+const save=()=>{try{localStorage.setItem("doulingo",JSON.stringify(S))}catch(e){}};
+const today=()=>new Date().toDateString();
+const yest=()=>new Date(Date.now()-864e5).toDateString();
+S.dq=S.dq||{};
+if(S.day!==today()){S.day=today();S.xpDay=0;S.lessDay=0;S.hes=false;S.claimed=[];S.dq={}}
+if(S.last&&S.last!==today()&&S.last!==yest()){if(S.freeze>0){S.freeze--;S.last=yest()}else S.streak=0}
+save();
+
+/* ---------- 外框：選單與狀態 ---------- */
+const NAV=[["learn","學習",I.home],["rank","排行榜",I.shield()],["quests","任務",I.chest()],["shop","商店",I.shop],["profile","個人檔案",I.prof],["super","Super",I.crown]];
+const route=()=>{const h=location.hash.slice(1);return NAV.some(n=>n[0]===h)?h:"learn"};
+function statsHTML(){
+ return `<button class="stat" data-go="profile" title="目前人格課程">${I.flag}</button>
+ <button class="stat" data-go="quests" style="color:${S.streak?"var(--orange)":"var(--mute)"}" title="連勝">${I.fire(S.streak>0)}${S.streak}</button>
+ <button class="stat" data-go="shop" style="color:var(--blue)" title="寶石">${I.gem}${S.gems}</button>
+ <button class="stat" data-go="super" style="color:var(--red)" title="愛心">${I.heart}${S.sup?"∞":5}</button>
+ <button class="stat snd" title="音效" aria-label="${S.mute?"開啟音效":"關閉音效"}">${S.mute?I.mute:I.sound}</button>`;
+}
+function chrome(){
+ const r=route();
+ $("snav").innerHTML=NAV.map(([k,l,ic])=>`<a class="nav${r===k?" on":""}" href="#${k}">${ic}<span>${l}</span></a>`).join("");
+ $("bnav").innerHTML=NAV.filter(n=>n[0]!=="super").map(([k,l,ic])=>`<a class="${r===k?"on":""}" href="#${k}" aria-label="${l}">${ic}</a>`).join("");
+ $("tbar").innerHTML=statsHTML();
+ $("rcol").innerHTML=`<div class="stats">${statsHTML()}</div>
+ ${S.sup?"":`<div class="card"><div class="slogo" style="text-align:left;font-size:22px;color:var(--h)">Doulingo<span>SUPER</span></div><h3 style="margin-top:10px">試試 Super 免費 2 週</h3><p>無廣告、個人化人格練習、無限愛心（雖然本來就無限）。</p><a class="btn sup w" href="#super">免費試用 2 週</a></div>`}
+ <div class="card"><div class="row-h"><h3 style="margin:0">隨便聯賽</h3><a class="lnk" href="#rank">查看聯賽</a></div><div style="display:flex;gap:14px;align-items:center"><div style="width:44px">${I.shield("#ce82ff","#a568cc")}</div><p style="margin:0">本週你排第 ${rankPos()} 名。前 5 名可以晉級「貼圖聯賽」。</p></div></div>
+ <div class="card"><div class="row-h"><h3 style="margin:0">每日任務</h3><a class="lnk" href="#quests">查看全部</a></div>${quests().slice(0,3).map(qRow).join("")}</div>
+ <div class="foot-links"><span>關於我們</span><span>部落格</span><span>商店</span><span>隱私權</span><span>人格權</span></div>
+ <p style="text-align:center;color:var(--mute);font-size:12px;margin:-12px 0 0">惡搞作品，純屬娛樂</p>`;
+ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
+ document.querySelectorAll(".snd").forEach(b=>b.onclick=()=>{S.mute=!S.mute;save();chrome();if(!S.mute)SFX.ok()});
+}
+
+/* ---------- 音效（全部用程式合成） ---------- */
+const SFX=(()=>{let C=null,drone=null;
+ const ctx=()=>{if(!C){try{C=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(C.state==="suspended")C.resume();return C};
+ const tone=(f,d,o={})=>{const c=ctx();if(!c||S.mute)return;const {type="sine",v=.18,t=0,f2=null}=o;const os=c.createOscillator(),g=c.createGain(),st=c.currentTime+t;os.type=type;os.frequency.setValueAtTime(f,st);if(f2)os.frequency.exponentialRampToValueAtTime(f2,st+d);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.008);g.gain.exponentialRampToValueAtTime(.0001,st+d);os.connect(g).connect(c.destination);os.start(st);os.stop(st+d+.03)};
+ const noise=(d,o={})=>{const c=ctx();if(!c||S.mute)return;const {v=.2,t=0,f=1200,q=1,type="bandpass"}=o;const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain(),st=c.currentTime+t;g.gain.setValueAtTime(v,st);g.gain.exponentialRampToValueAtTime(.0001,st+d);s.connect(fl).connect(g).connect(c.destination);s.start(st)};
+ return{
+  tap:()=>tone(520,.06,{type:"triangle",v:.1}),
+  ok:()=>{tone(784,.12,{type:"triangle",v:.2});tone(1175,.24,{type:"triangle",v:.2,t:.09})},
+  done:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,{type:"triangle",v:.17,t:i*.1})),
+  streak:()=>{noise(.5,{v:.1,f:500,type:"lowpass"});[880,1175,1568,2093].forEach((f,i)=>tone(f,.3,{v:.13,t:.15+i*.08}))},
+  coin:()=>{tone(988,.08,{type:"square",v:.07});tone(1319,.32,{type:"square",v:.07,t:.08})},
+  bark:()=>[0,.2].forEach(t=>{noise(.11,{v:.3,f:900,q:2,t});tone(560,.12,{type:"sawtooth",v:.11,f2:220,t})}),
+  steal:()=>tone(1500,.6,{v:.14,f2:180}),
+  whoosh:()=>noise(.55,{v:.06,f:2200,q:.6}),
+  hit:()=>{tone(120,.35,{type:"square",v:.13,f2:50});noise(.25,{v:.2,f:300})},
+  tick:()=>tone(1900,.02,{type:"square",v:.035}),
+  jackpot:()=>[0,1,2,3,4,5,6,7].forEach(i=>tone(660*Math.pow(1.122,i),.12,{type:"square",v:.06,t:i*.06})),
+  type:()=>tone(70+Math.random()*40,.06,{type:"sawtooth",v:.06}),
+  boing:()=>tone(180,.35,{v:.2,f2:760}),
+  pop:()=>tone(300,.09,{v:.2,f2:950}),
+  alarm:()=>{for(let i=0;i<8;i++)tone(i%2?1760:1320,.12,{type:"square",v:.05,t:i*.14})},
+  rewind:()=>tone(1000,1.1,{type:"sawtooth",v:.05,f2:110}),
+  sad:()=>{tone(392,.3,{type:"triangle",v:.15});tone(311,.5,{type:"triangle",v:.15,t:.25})},
+  droneOn:()=>{const c=ctx();if(!c||S.mute||drone)return;const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=o2.type="sawtooth";o.frequency.value=55;o2.frequency.value=58.4;f.type="lowpass";f.frequency.value=240;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.11,c.currentTime+1.5);o.connect(f);o2.connect(f);f.connect(g).connect(c.destination);o.start();o2.start();drone={o,o2,g,c}},
+  droneOff:()=>{if(!drone)return;const {o,o2,g,c}=drone;g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value||.1,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.4);o.stop(c.currentTime+.45);o2.stop(c.currentTime+.45);drone=null}
+ }})();
+/* ---------- 全域瘋狂程度 ---------- */
+const G=()=>[0,1,1,2,3,4][Math.min(S.done,5)];
+let PT=null;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* ---------- 學習路徑 ---------- */
+let openPop=null;
+function learn(){
+ const gL=S.done>=FLAT.length?0:G();
+ let gi=0;
+ const html=UNITS.map((u,ui)=>{
+  const items=u.nodes.map((n,ni)=>{
+   const i=gi++;const st=i<S.done?"done":i===S.done?"cur":"lock";
+   const x=OFF[ni%OFF.length];
+   let inner;
+   if(n.k==="c")inner=`<button class="chest${st==="lock"?" lock":""}" data-i="${i}" aria-label="寶箱">${I.chest(st==="done")}</button>`;
+   else{const ic=st==="done"?I.check:n.k==="t"?I.trophy:n.k==="p"?I.dumb:n.k==="w"?I.pen:I.star;
+    inner=`<button class="node ${n.k==="t"?"trophy ":""}${st==="lock"?"lock":st==="cur"?"cur":""}" data-i="${i}" aria-label="${NODE_NAME[n.k]}">${ic}</button>`}
+   return `<div class="slot${openPop===i?" open":""}" style="--x:${x}px">${st==="cur"?`<div class="tip">${n.k==="c"?"打開":gL>=3?"快點":"開始"}</div>`:""}${inner}${openPop===i?popHTML(i,st):""}</div>`;
+  }).join("");
+  const side=ui%2?"left:calc(50% - 190px)":"left:calc(50% + 78px)";
+  return `<section class="unit" style="--uc:${u.c};--ud:${u.d}"><div class="banner"><div><small>${gL>=3?"第 1 部分，第 ∞ 單元":u.n}</small><h2>${u.t}${["","","（失控中）","（已失控）","（請不要問）"][gL]}</h2></div><button class="guide" data-g="${ui}">${I.book}<span>指南</span></button></div>
+  <div class="path${gL>=3?" jit":""}">${items}${gL>=3?`<div class="slot" style="--x:70px"><button class="node fake" data-fake aria-label="不是關卡">?</button></div>`:""}<div class="pathdog" style="top:170px;${side}">${M(gL>=3?"crazy":"normal")}</div></div></section>`;
+ }).join("");
+ $("view").innerHTML=`<div class="pad">${html}<p class="soon">其餘單元製作中。我們只有 2.5 人，敬請見諒。<br><small>Doulingo 的 Dou 是「都可以」的都。本作品為惡搞，與任何語言學習 app 無關。</small></p></div>`;
+ $("view").querySelectorAll("[data-i]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.i;
+  if(FLAT[i].k==="c"&&i===S.done){openChest(i);return}
+  openPop=openPop===i?null:i;learn()});
+ $("view").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const u=UNITS[+b.dataset.g];modal(`<h2>${u.t}・指南</h2><p>${u.g}</p><div class="btns"><button class="btn w" data-close>知道了</button></div>`)});
+ let fk=0;$("view").querySelectorAll("[data-fake]").forEach(b=>b.onclick=e=>{e.stopPropagation();const t=["這不是關卡。","這真的不是關卡。","您為什麼一直按。","好吧，送您 1 顆寶石。請不要再按了。","我們沒有寶石了。"][Math.min(fk,4)];if(fk===3){S.gems++;save();chrome()}fk++;say(t)});
+ $("view").querySelectorAll(".pathdog").forEach(d=>d.onclick=()=>{const s=d.querySelector(".dog");s.classList.add("happy");setTimeout(()=>s.classList.remove("happy"),1600)});
+ const pb=$("view").querySelector("[data-start]");if(pb)pb.onclick=e=>{e.stopPropagation();const i=+pb.dataset.start;openPop=null;startNode(i)};
+}
+function popHTML(i,st){
+ const n=FLAT[i],u=UNITS[n.ui];
+ const cnt=u.nodes.filter(x=>x.k!=="c").length,pos=u.nodes.slice(0,n.ni+1).filter(x=>x.k!=="c").length;
+ if(st==="lock")return `<div class="pop lockp"><h3>${u.t}</h3><p>尚未解鎖。請先完成前面的關卡。我們只有 2.5 人，沒有人手幫您開後門。</p><button class="btn ghost w" disabled>已上鎖</button></div>`;
+ if(n.k==="c")return `<div class="pop"><h3>寶箱</h3><p>已經打開過了，裡面只剩空氣。</p></div>`;
+ const xp=n.k==="t"?30:10;
+ return `<div class="pop"><h3>${n.k==="t"?"人格檢定（請做好心理準備）":n.lv===2?u.t+"（Puzz 出題）":u.t}</h3><p>${n.k==="t"?"共 "+ALL.length+" 題，沒有錯的答案，也沒有正常的題目":"第 "+pos+" 關，共 "+cnt+" 關・"+NODE_NAME[n.k]}</p>
+ <button class="btn white w" style="--uc:${u.c}" data-start="${i}">${st==="done"?"再練一次":"開始"} +${xp} XP</button></div>`;
+}
+function openChest(i){
+ S.gems+=30;S.done=i+1;save();openPop=null;learn();chrome();SFX.coin();
+ modal(`${I.chest(true).replace('class="ic"','style="width:140px;height:126px;margin:0 auto 8px"')}<h2>寶箱已開啟。</h2><p>內含寶石 30 顆。商店的商品均無實際功能，這點我們在開幕時就承認了。</p><div class="btns"><button class="btn w" data-close>好的</button></div>`);
+}
+document.addEventListener("click",e=>{if(openPop!==null&&!e.target.closest(".pop")&&!e.target.closest("[data-i]")){openPop=null;if(route()==="learn")learn()}});
+
+/* ---------- 其他頁面 ---------- */
+const PLAYERS=[["已讀不回大師",412,"#1cb0f6"],["凌晨三點詩人",388,"#1b2a5a"],["貼圖收藏家",351,"#ff9600"],["內心戲影后",320,"#ce82ff"],["下次約之王",298,"#ff4b4b"],["收到收到",260,"#4b4b4b"],["早安阿姨",231,"#58cc02"],["隨便小姐",205,"#58cc02"],["我再確認一下",176,"#1cb0f6"],["嗯",150,"#ff9600"],["喔喔喔",122,"#ce82ff"],["沒事我很好",95,"#ff4b4b"],["哈哈哈哈哈",70,"#ffc800"],["等等再回",41,"#1cb0f6"],["（已收回訊息）",12,"#afafaf"]];
+const board=()=>[...PLAYERS.map(p=>({n:p[0],x:p[1],c:p[2]})),{n:"你",x:S.xp,c:"#ce82ff",me:1}].sort((a,b)=>b.x-a.x);
+const rankPos=()=>board().findIndex(p=>p.me)+1;
+function rank(){
+ const g=G();let b=board();
+ const PZ=["Puzz","Puzz（分身）","Puzz 的影子","Puzz（在睡覺）","Puzz 的球","另一隻 Puzz","Puzz 的前任","Puzz（已收回訊息）","Puzz 的尾巴","Puzz 2","Puzz（正版）","Puzz（盜版）","Puzz 的鄰居","Puzz Jr.","Puzz 的會計"];
+ if(g>=2)b=[{n:"Puzz",x:9999,c:"#ce82ff"},{n:"Puzz（分身）",x:8888,c:"#ce82ff"},...b];
+ if(g>=4)b=b.map((p,i)=>p.me?{...p,n:"你（可能也是 Puzz）"}:{...p,n:PZ[i%PZ.length],x:Math.floor(Math.random()*99999)}).sort((a,c)=>c.x-a.x);
+ const rows=b.map((p,i)=>{const r=i+1;
+  const md=r<=3?`<span class="md" style="background:${["#ffc800","#c9d3db","#d6884a"][r-1]}">${r}</span>`:`<span class="rk">${r}</span>`;
+  return `${r===6?'<div class="zone">晉級區</div>':""}${r===14?'<div class="zone dn">降級區</div>':""}<li class="${p.me?"me":""}">${md}<span class="av" style="background:${p.c}">${p.me?"你":esc(p.n.replace(/[（）]/g,"").slice(0,2))}</span><span class="nm">${esc(p.n)}</span><span class="xp">${p.x} XP</span></li>`}).join("");
+ $("view").innerHTML=`<div class="page pad"><div class="leagues">${[["#ffc800","#ff9600"],["#c9d3db","#a9b4bc"],["#ce82ff","#a568cc"],["#1cb0f6","#1899d6"],["#ff4b4b","#ea2b2b"]].map((c,i)=>`<div class="${i===2?"":"dim"}">${I.shield(c[0],c[1])}</div>`).join("")}</div>
+ <h1 class="ptitle" style="text-align:center;margin-bottom:4px">${g>=4?"汪汪聯賽":g>=2?"隨便聯賽（Puzz 也來了）":"隨便聯賽"}</h1><p style="text-align:center;color:var(--mute);margin:0 0 18px">${g>=4?"前 5 名晉級「汪汪汪聯賽」・剩 ∞ 天・點任何一列可以重新洗牌":"前 5 名晉級「貼圖聯賽」・剩 3 天"}</p><ul class="lb">${rows}</ul></div>`;
+ if(g>=4)$("view").querySelectorAll(".lb li").forEach(li=>li.onclick=()=>{say("排名已重新洗牌。我們也不知道為什麼可以這樣。");rank()});
+}
+function quests(){const d=S.dq||{};
+ return [{id:"xp",t:"獲得 30 XP（我們知道這很難）",v:S.xpDay,m:30,ic:I.bolt},{id:"ls",t:"完成 2 個課程，然後假裝自己很自律",v:S.lessDay,m:2,ic:I.target},{id:"hs",t:"在一題裡猶豫超過 10 秒（腦霧也算）",v:S.hes?1:0,m:1,ic:I.clock},
+  {id:"st",t:"被 Puzz 拿走 3 個選項",v:d.st||0,m:3,ic:I.prof},{id:"jk",t:"抓到 5 個飛過去的沒用東西",v:d.jk||0,m:5,ic:I.chest()},{id:"by",t:"買一個沒用的東西（很便很划）",v:d.by||0,m:1,ic:I.gem},{id:"dk",t:"讓燈關掉一次，然後不要害怕",v:d.dk||0,m:1,ic:I.fire()}];
+}
+function qRow(q){const done=q.v>=q.m;return `<div class="q"><div class="art">${q.ic}</div><div class="txt"><h3>${q.t}</h3><div class="pbar${done?" done":""}"><i style="width:${Math.min(100,q.v/q.m*100)}%"></i><b>${Math.min(q.v,q.m)} / ${q.m}</b></div></div><div style="width:40px">${I.chest(S.claimed.includes(q.id))}</div></div>`}
+function questsPage(){
+ const h=Math.max(1,Math.ceil((new Date().setHours(24,0,0,0)-Date.now())/36e5)),d=S.dq||{},stage=Math.min(3,Math.floor(S.done*3/5));
+ $("view").innerHTML=`<div class="page pad"><div class="hero2" style="background:#ce82ff"><div style="flex:1"><h2>每日任務</h2><p>以下任務由我們 2.5 人開會決定，其中 0.5 人全程在睡覺。還剩 ${h} 小時重置。</p></div>${M(G()>=3?"crazy":"normal")}</div>
+ ${quests().map(q=>{const done=q.v>=q.m,cl=S.claimed.includes(q.id);return `<div class="q"><div class="art">${q.ic}</div><div class="txt"><h3>${q.t}</h3><div class="pbar${done?" done":""}"><i style="width:${Math.min(100,q.v/q.m*100)}%"></i><b>${Math.min(q.v,q.m)} / ${q.m}</b></div></div><button class="claim" data-c="${q.id}" ${done&&!cl?"":"disabled"}>${cl?"已領取":done?"領取 +20":"未完成"}</button></div>`}).join("")}
+ <h2 class="sec">怪奇任務</h2><p style="color:var(--mute);margin:0">以下任務沒有獎勵。完成的話，您會成長，或是不會。</p>
+ <div class="q"><div class="art">${I.target}</div><div class="txt"><h3>質疑、理解、成為：把這個測驗玩完</h3><div class="pbar${stage>=3?" done":""}"><i style="width:${stage/3*100}%"></i><b>${["質疑","理解","快成為了","成為"][stage]}</b></div></div></div>
+ <div class="q"><div class="art">${I.bolt}</div><div class="txt"><h3>說一次「要確欸」</h3><div class="pbar${d.yq?" done":""}"><i style="width:${d.yq?100:0}%"></i><b>${d.yq?1:0} / 1</b></div></div><button class="claim" id="yq" ${d.yq?"disabled":""}>${d.yq?"已說":"我說了"}</button></div>
+ <div class="q"><div class="art">${I.clock}</div><div class="txt"><h3>被 67 硬控</h3><div class="pbar"><i style="width:${600/7}%"></i><b>6 / 7</b></div></div></div>
+ <div class="q"><div class="art">${I.fire()}</div><div class="txt"><h3>從從容容、游刃有餘地度過今天</h3><div class="pbar"><i style="width:8%"></i><b>目前：連滾帶爬</b></div></div></div>
+ <div class="q"><div class="art">${I.target}</div><div class="txt"><h3>來都來了：把怪奇任務看完</h3><div class="pbar done"><i style="width:100%"></i><b>1 / 1</b></div></div></div>
+ ${G()>=3?`<div class="q"><div class="art">${I.heart}</div><div class="txt"><h3>讓 Puzz 開心</h3><div class="pbar done"><i style="width:100%"></i><b>∞ / 1</b></div></div></div>`:""}</div>`;
+ $("view").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.claimed.push(b.dataset.c);S.gems+=20;save();SFX.coin();say("獲得 20 顆寶石。請不要拿去買沒用的東西。開玩笑的，本店只有沒用的東西。");chrome();questsPage()});
+ $("yq").onclick=()=>{S.dq.yq=1;save();SFX.ok();say("我們相信您。要確欸。");questsPage()};
+}
+
+const T=(x,y,t,sz,c,f="Noto Sans TC,sans-serif")=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="900" fill="${c}" font-family="${f}">${t}</text>`;
+const SI={
+dict:`<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="50" rx="4" fill="#1899d6"/><rect x="12" y="8" width="36" height="46" rx="4" fill="#1cb0f6"/><rect x="16" y="50" width="34" height="6" rx="2" fill="#fff"/>${T(30,30,"已讀",11,"#fff")}${T(30,42,"辭典",9,"#ddf4ff")}</svg>`,
+trans:`<svg viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="8" fill="#4b4b4b"/><rect x="18" y="12" width="28" height="22" rx="3" fill="#d7ffb8"/>${T(32,27,"隨便",10,"#58a700")}<circle cx="24" cy="44" r="4" fill="#58cc02"/><circle cx="40" cy="44" r="4" fill="#ff4b4b"/><rect x="26" y="51" width="12" height="3" rx="1.5" fill="#777"/></svg>`,
+flower:`<svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="6" fill="#ffe600"/><g transform="translate(32 28)">${[0,72,144,216,288].map(r=>`<ellipse rx="6" ry="10" cy="-9" fill="#ff4b4b" transform="rotate(${r})"/>`).join("")}<circle r="5" fill="#ffc800"/></g><path d="M14 14l3 3M50 14l-3 3M14 48l3-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>${T(32,51,"早安",9,"#ea2b2b")}</svg>`,
+alarm:`<svg viewBox="0 0 64 64"><circle cx="32" cy="35" r="20" fill="#1b2a5a"/><circle cx="32" cy="35" r="15" fill="#fff"/><path d="M14 16l8-6M50 16l-8-6" stroke="#ffc800" stroke-width="6" stroke-linecap="round"/><path d="M32 35V25M32 35l-6 5" stroke="#1b2a5a" stroke-width="3" stroke-linecap="round"/>${T(32,48,"3:00",6,"#ff4b4b","Nunito,sans-serif")}<path d="M20 55l-4 5M44 55l4 5" stroke="#1b2a5a" stroke-width="4" stroke-linecap="round"/></svg>`,
+cards:`<svg viewBox="0 0 64 64"><rect x="8" y="20" width="30" height="36" rx="4" fill="#c9d3db" transform="rotate(-12 23 38)"/><rect x="18" y="14" width="30" height="36" rx="4" fill="#e5e5e5" transform="rotate(-4 33 32)"/><rect x="26" y="10" width="30" height="36" rx="4" fill="#fff" stroke="#4b4b4b" stroke-width="2.5"/>${T(41,32,"收到",10,"#4b4b4b")}</svg>`,
+stk:`<svg viewBox="0 0 64 64"><path d="M10 8h36l10 10v38H10z" fill="#ff9600"/><path d="M46 8v10h10z" fill="#ffc800"/><circle cx="33" cy="34" r="12" fill="#fff"/><circle cx="29" cy="32" r="2" fill="#4b4b4b"/><circle cx="37" cy="32" r="2" fill="#4b4b4b"/><path d="M28 38q5 4 10 0" stroke="#4b4b4b" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 22a16 16 0 0 1 6-6M48 46a16 16 0 0 1-6 6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+tv:`<svg viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="38" rx="6" fill="#ce82ff"/><rect x="11" y="17" width="42" height="28" rx="3" fill="#33233f"/><rect x="16" y="35" width="32" height="7" rx="2" fill="#000" opacity=".6"/>${T(32,41,"（沒事）",6,"#fff")}<path d="M24 56h16M32 50v6" stroke="#a568cc" stroke-width="4" stroke-linecap="round"/></svg>`,
+coupon:`<svg viewBox="0 0 64 64"><path d="M6 18h52v8a6 6 0 0 0 0 12v8H6v-8a6 6 0 0 0 0-12z" fill="#ff4b4b"/><path d="M42 18v28" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4"/>${T(24,30,"下次約",9,"#fff")}${T(24,40,"兌換券",7,"#ffdfe0")}</svg>`,
+cert:`<svg viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="40" rx="3" fill="#fff" stroke="#ffc800" stroke-width="3"/><path d="M14 20h36M14 27h28" stroke="#c9d3db" stroke-width="3" stroke-linecap="round"/>${T(26,43,"C2",13,"#1cb0f6","Nunito,sans-serif")}<circle cx="46" cy="40" r="8" fill="#ff4b4b"/><path d="M42 46l-2 10 6-4 6 4-2-10" fill="#ea2b2b"/><path d="M36 6h20" stroke="#afafaf" stroke-width="2" stroke-dasharray="3 3"/></svg>`,
+bone:I.bone.replace('class="ic"','')};
+const SHOP=[
+ {s:"學習用品",id:"dict",ic:SI.dict,t:"已讀不回語辭典",d:"收錄已讀不回語的全部詞彙。全書一頁，內容空白，校對耗時三個月。",p:120,m:"辭典已送達。您翻開了它，然後沒有回應。我們習慣了。"},
+ {s:"學習用品",id:"trans",ic:SI.trans,t:"隨便語翻譯機",d:"能把任何一句話翻譯成「都可以」。支援 37 種語氣。",p:180,m:"翻譯機已啟動。「晚餐想吃什麼」已翻譯為「都可以」。翻譯品質尚在檢討中。"},
+ {s:"學習用品",id:"alarm",ic:SI.alarm,t:"凌晨三點語鬧鐘",d:"僅於凌晨三點響起。響完後您將清醒，並開始思考人生。",p:150,m:"鬧鐘已設定。今晚凌晨三點見。我們也會醒著，因為還在加班。"},
+ {s:"學習用品",id:"tv",ic:SI.tv,t:"內心戲字幕機",d:"自動為您的內心戲加上字幕。僅限本人觀看。",p:200,m:"字幕已開啟：（其實我很在意）。僅您可見。我們也沒有看，請放心。"},
+ {s:"母語周邊",id:"flower",ic:SI.flower,t:"長輩圖語素材包",d:"內含五千張發光花朵，足夠您每日清晨六點使用至 2040 年。",p:90,m:"素材已下載。明天清晨請記得傳送「早安」。家族群組會感謝您。"},
+ {s:"母語周邊",id:"cards",ic:SI.cards,t:"職場敷衍語萬用回覆卡",d:"一組三張：「收到」「好的」「我再確認一下」。可應付 99% 的工作。",p:100,m:"收到。我們再確認一下。"},
+ {s:"母語周邊",id:"stk",ic:SI.stk,t:"貼圖語單字卡",d:"一張狗狗轉圈的貼圖。在貼圖語中，可代表任何意思。",p:60,m:"您傳出一張狗狗轉圈。對方回覆一張貓咪轉圈。對話正式結束。"},
+ {s:"限量稀有",id:"coupon",ic:SI.coupon,t:"好啊下次約兌換券",d:"可兌換「下次」一次。有效期限：下次。",p:300,m:"兌換失敗：「下次」尚未到來。請下次再試。"},
+ {s:"限量稀有",id:"cert",ic:SI.cert,t:"C2 母語證書（影印版）",d:"證明您的母語程度達 C2。由於是影印版，無法作為任何用途。",p:999,m:"證書已列印。影印機卡紙了，但證書還是印出來了。"},
+ {s:"越來越怪",id:"spit",tier:2,ic:`<svg viewBox="0 0 64 64"><rect x="24" y="6" width="16" height="8" rx="2" fill="#a8743f"/><path d="M22 14h20v8l6 8v26a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V30l6-8z" fill="#ddf4ff" stroke="#84d8ff" stroke-width="2"/><path d="M18 36h28v18a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z" fill="#84d8ff"/><text x="32" y="50" text-anchor="middle" font-size="9" font-weight="900" fill="#1899d6" font-family="Noto Sans TC,sans-serif">口水</text></svg>`,t:"Puzz 的口水（瓶裝）",d:"百分之百純天然。保存期限：牠還會再流。",p:66,m:"已送達。瓶子是濕的，外面也是。"},
+ {s:"越來越怪",id:"empty",tier:2,ic:I.chest(true),t:"一個空的寶箱",d:"打開之前是空的，打開之後也是。",p:300,m:"您打開了寶箱。裡面有一張紙條，寫著「空」。"},
+ {s:"越來越怪",id:"right",tier:2,ic:SI.coupon,t:"購買此商品的權利",d:"擁有權利之後，您就可以購買此商品了。",p:500,m:"您已獲得購買此商品的權利。請再購買一次。"},
+ {s:"已經不行了",id:"yday",tier:4,ic:SI.alarm,t:"昨天",d:"想回到昨天嗎。本商品可以讓您想一想。",p:999,m:"昨天已加入購物車。很遺憾，昨天已經過去了。"},
+ {s:"已經不行了",id:"twin",tier:4,ic:I.prof,t:"另一個您",d:"跟您一模一樣，但比較願意早起。",p:777,m:"另一個您已送達。他現在也在玩這個測驗，而且分數比較高。"},
+ {s:"已經不行了",id:"puzz",tier:4,ic:SI.bone,t:"Puzz 本人",d:"非賣品。請不要問。",p:0,m:"Puzz 不賣。但牠決定跟您回家。這不是我們能決定的。"},
+ {s:"已經不行了",id:"btn",tier:4,ic:I.gem,t:"這個按鈕",d:"買下之後，按鈕就是您的了。",p:1,m:"您買下了這個按鈕。它現在是您的了。所以它不在這裡了。"},
+ {s:"限量稀有",id:"bone",ic:SI.bone,t:"Puzz 的骨頭",d:"供 Puzz 食用。牠會很開心，其他什麼都不會發生。",p:50,m:"Puzz 已食用完畢。牠表達開心的方式是持續盯著您看。"}];
+function shop(){
+ let last="";
+ $("view").innerHTML=`<div class="page pad">${S.sup?"":`<div class="hero2" style="background:#0b1730"><div style="flex:1"><div class="slogo" style="text-align:left;font-size:22px;color:#fff">Doulingo<span>SUPER</span></div><h2 style="margin-top:8px">無限愛心、無廣告</h2><p>雖然本來就是這樣，但付錢的感覺不一樣。</p><a class="btn sup" style="margin-top:14px" href="#super">免費試用 2 週</a></div>${M("happy")}</div>`}
+ <p style="color:var(--mute);margin:18px 0 0;font-size:15px">${["本店商品皆無實際功能，購買即表示您理解並原諒這件事。","本店商品皆無實際功能，購買即表示您理解並原諒這件事。","本店商品越來越沒有功能了。我們在檢討。","本店已由 Puzz 接手經營。","本店已不再是一間店。"][G()]}</p>
+ ${SHOP.filter(it=>(it.tier||0)<=G()&&!(it.id==="btn"&&(S.bag||{}).btn)).map(it=>{const h=it.s!==last?`<h2 class="sec">${it.s}</h2>`:"";last=it.s;const n=(S.bag||{})[it.id]||0;
+  return h+`<div class="item"><div class="art">${it.ic}</div><div class="txt"><h3>${it.t}</h3><p>${it.d}${n?`<br><b style="color:var(--green)">已擁有 ${n} 個，依然沒用</b>`:""}</p></div><button class="price" data-b="${it.id}">${I.gem}${it.p}</button></div>`}).join("")}</div>`;
+ $("view").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>buy(SHOP.find(x=>x.id===b.dataset.b)));
+}
+function buy(it){
+ if(S.gems<it.p){SFX.sad();modal(`${M("normal")}<h2>寶石不足</h2><p>尚差 ${it.p-S.gems} 顆。您可以完成任務，或考慮課金。我們不會勉強您，只是營運確實有困難。</p><div class="btns"><a class="btn sup w" href="#super" data-close>看看 Super</a><button class="end" data-close style="color:var(--mute)">算了</button></div>`);return}
+ S.gems-=it.p;S.bag=S.bag||{};S.bag[it.id]=(S.bag[it.id]||0)+1;S.dq.by=(S.dq.by||0)+1;if(it.id==="puzz")S.home=true;
+ save();SFX.coin();const rect=document.querySelector(`[data-b="${it.id}"]`)?.getBoundingClientRect();
+ chrome();shop();say(it.m);FX(it.id,rect);
+}
+function fxBox(html,ms,cls=""){const d=document.createElement("div");d.className="fx "+cls;d.innerHTML=html;document.body.appendChild(d);setTimeout(()=>d.remove(),ms);return d}
+const FXS={
+ dict:()=>fxBox(`<div class="fx-book"><div class="pg">（本頁空白）</div><div class="pg">（本頁也空白）</div></div><p class="fx-cap">已讀不回語辭典・全一冊</p>`,2600,"fx-white"),
+ trans:()=>{const els=[...document.querySelectorAll("#view h2,#view h3,#view p")];const old=els.map(e=>e.textContent);els.forEach(e=>e.textContent="都可以");setTimeout(()=>els.forEach((e,i)=>{if(e.isConnected)e.textContent=old[i]}),3200)},
+ alarm:()=>{SFX.alarm();fxBox(`<div class="fx-clock">03:00</div><p class="fx-cap" style="color:#ffc800">凌晨三點語課程開始</p>`,2600,"fx-night")},
+ tv:()=>{const d=fxBox(`<div class="fx-sub" id="fxs"></div>`,6200,"fx-pass");const L=["（其實我很在意）","（他是不是生氣了）","（我剛剛那句是不是太冷）","（沒事，我很好）","（我很好嗎）"];L.forEach((t,i)=>setTimeout(()=>{const e=d.querySelector("#fxs");if(e)e.textContent=t},i*1200))},
+ flower:()=>{fxBox(`${Array.from({length:26},(_,i)=>`<span class="fl" style="left:${Math.random()*100}%;animation-delay:${Math.random()*1.2}s;animation-duration:${1.8+Math.random()*1.6}s">${SI.flower}</span>`).join("")}<div class="fx-elder">早安<small>平安喜樂・多喝水</small></div>`,3400,"fx-pass")},
+ cards:()=>{["收到","好的","我再確認一下"].forEach((t,i)=>setTimeout(()=>{SFX.pop();fxBox(`<div class="fx-card" style="--r:${i*9-9}deg">${t}</div>`,2200-i*350,"fx-pass")},i*350))},
+ stk:()=>{fxBox(`<div class="fx-spin">${SI.stk}</div><p class="fx-cap">（對方回了一張貓咪轉圈）</p>`,2600,"fx-pass")},
+ coupon:()=>{SFX.sad();fxBox(`<div class="fx-tear"><span class="l">${SI.coupon}</span><span class="r">${SI.coupon}</span></div><p class="fx-cap">兌換失敗：「下次」尚未到來</p>`,2600,"fx-dim")},
+ cert:()=>{fxBox(`<div class="fx-cert">${SI.cert}</div><p class="fx-cap">影印機卡紙了</p>`,2600,"fx-dim")},
+ bone:()=>{SFX.bark();modal(`${M("happy")}<h2>感謝您的骨頭。</h2><p>Puzz 的開心指數上升 100。這是本店唯一有效果的商品，我們很意外。</p><div class="btns"><button class="btn w" data-close>不客氣</button></div>`)},
+ spit:()=>fxBox(Array.from({length:16},()=>`<i class="drip" style="left:${Math.random()*100}%;animation-delay:${Math.random()*1}s;height:${30+Math.random()*90}px"></i>`).join("")+`<p class="fx-cap" style="color:#1899d6">畫面濕了。請不要擦，Puzz 會難過。</p>`,3200,"fx-pass"),
+ empty:()=>fxBox(`<div class="fx-spin" style="animation:none">${I.chest(true).replace('class="ic"','style="width:180px;height:160px"')}</div><div class="fx-note">空</div>`,2600,"fx-dim"),
+ right:(n=1)=>modal(`<h2>${n>=3?"恭喜。":"購買成功。"}</h2><p>${n>=3?"您已獲得「購買此商品的權利」的權利的權利。我們也看不懂了。":"您已獲得購買此商品的權利。要立即使用權利購買此商品嗎？（第 "+n+" 次）"}</p><div class="btns">${n>=3?`<button class="btn w" data-close>好的</button>`:`<button class="btn w" id="rgt">使用權利購買</button><button class="end" data-close style="color:var(--mute)">不要</button>`}</div>`,()=>{const b=$("rgt");if(b)b.onclick=()=>{SFX.coin();FXS.right(n+1)}}),
+ yday:()=>{SFX.rewind();document.body.classList.add("rewind");fxBox(`<div class="fx-big">昨天</div>`,1500,"fx-pass");setTimeout(()=>document.body.classList.remove("rewind"),1400)},
+ twin:()=>{const v=$("view").cloneNode(true);v.removeAttribute("id");fxBox(`<div class="fx-twin"></div><p class="fx-cap">另一個您已送達</p>`,2600,"fx-pass").querySelector(".fx-twin").appendChild(v)},
+ puzz:()=>{SFX.bark();fxBox(`<div class="fx-run">${M("crazy")}</div><p class="fx-cap">Puzz 跟您回家了</p>`,3200,"fx-pass");setTimeout(home,3000)},
+ btn:(id,r)=>{SFX.pop();if(!r)return;fxBox(Array.from({length:12},(_,i)=>`<i class="poof" style="left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;--a:${i*30}deg"></i>`).join(""),900,"fx-pass")},
+ air:()=>{},bat:()=>{}
+};
+function FX(id,r){const f=FXS[id];if(!f)return;if(id==="right")f(1);else if(id==="btn")f(id,r);else f()}
+function home(){let h=$("homeP");if(!S.home){if(h)h.remove();return}if(!h){h=document.createElement("button");h.id="homeP";h.className="homep";h.setAttribute("aria-label","Puzz");document.body.appendChild(h);h.onclick=()=>{SFX.bark();say(pick(["汪。","Puzz 表示牠不打算走。","Puzz 正在看您。","Puzz 已讀了您。","Puzz：要確欸。"]))}}h.innerHTML=M(G()>=3?"crazy":"normal")}
+function profile(){
+ const ach0=[{t:"野火",d:"連勝 3 天",v:S.streak,m:3,c:"#ff9600"},{t:"賢者",d:"累積 300 XP",v:S.xp,m:300,c:"#58cc02"},{t:"人格大師",d:"完成一次人格檢定",v:S.type?1:0,m:1,c:"#ce82ff"},{t:"課金戰士",d:"訂閱 Super",v:S.sup?1:0,m:1,c:"#1cb0f6"}];
+ const ach=G()>=3?[...ach0,{t:"被盯",d:"被 Puzz 盯過",v:1,m:1,c:"#ce82ff"},{t:"看過黑暗",d:"看過燈關掉",v:1,m:1,c:"#3c3c3c"},{t:"成就",d:"查看成就頁面",v:1,m:1,c:"#ff9600"}]:ach0;
+ const g=G(),NM=["人格學習者","人格學習者","人格學習者（？）","Puzz 的主人","Puzz 的寵物","2.5 人中的 0.5","一顆半熟荷包蛋","您","已讀不回的人"];
+ const nm=g>=4?pick(NM):NM[g],hd=["@doulingo_user","@doulingo_user","@doulingo_user_v2","@puzz_owner","@puzz"][g],dt=["2026 年 12 月加入","2026 年 12 月加入","2026 年 13 月加入","西元前 2026 年加入","明天加入"][g];
+ const V=v=>g>=3?pick(["汪","∞","-3","昨天","?","2.5",String(v)]):v;
+ $("view").innerHTML=`<div class="page pad"><div class="prof"><div class="pic${g>=3?" pflip":""}">${M(g>=3?"crazy":"normal")}</div><div><h1 id="pnm">${nm}</h1><div class="hd">${hd}・${dt}</div><div class="hd" style="margin-top:6px;color:var(--pur)">${S.type?"人格母語："+S.type+(S.lv?"（"+S.lv+"）":""):"尚未完成人格檢定"}${S.sup?"・SUPER 會員":""}</div></div></div>
+ <h2 class="sec">統計數據</h2><div class="tiles">
+ <div class="tile2">${I.fire(S.streak>0)}<div><b>${V(S.streak)}</b><small>${g>=4?"被 Puzz 盯的天數":"連勝天數"}</small></div></div>
+ <div class="tile2">${I.bolt}<div><b>${V(S.xp)}</b><small>${g>=4?"總經驗值（自己填的）":"總經驗值"}</small></div></div>
+ <div class="tile2"><div style="width:30px">${I.shield("#ce82ff","#a568cc")}</div><div><b>${g>=4?"汪汪":"隨便"}</b><small>目前聯賽</small></div></div>
+ <div class="tile2">${I.gem}<div><b>${V(S.gems)}</b><small>寶石</small></div></div></div>
+ <h2 class="sec">成就</h2>${ach.map(a=>`<div class="ach"><div class="badge" style="background:${a.v>=a.m?a.c:"var(--lock)"};color:${a.v>=a.m?"#fff":"var(--mute)"}">${a.t}</div><div class="txt"><h3>${a.t}</h3><p>${a.d}</p><div class="pbar${a.v>=a.m?" done":""}"><i style="width:${Math.min(100,a.v/a.m*100)}%"></i><b>${Math.min(a.v,a.m)} / ${a.m}</b></div></div></div>`).join("")}
+ <p style="margin-top:24px"><button class="btn ghost" id="rst">重設所有進度</button></p></div>`;
+ if(G()>=4)PT=setInterval(()=>{const e=$("pnm");if(e)e.textContent=pick(NM)},2200);
+ $("rst").onclick=()=>modal(`<h2>確定要重設嗎？</h2><p>關卡、寶石、連勝都會歸零。人格不會。</p><div class="btns"><button class="btn w" data-close>不要好了</button><button class="end" id="rsok">重設</button></div>`,()=>{$("rsok").onclick=()=>{S={...DEF,day:today()};save();closeModal();go()}});
+}
+
+/* ---------- Super 課金頁 ---------- */
+let plan=1;
+function superPage(){
+ const g=G();
+ const P=g>=4?[["靈魂方案","您的靈魂歸 Puzz 保管","您的靈魂 / 月"],["骨頭方案","最受 Puzz 歡迎","一根骨頭 / 年"],["週末方案","用您的週末支付","您的週末 / 永久"],["免費方案","已售完","被 Puzz 買走了"]]
+  :g>=2?[["月訂方案","每個月重新認識自己","NT$16 / 月"],["年訂方案","一年 12 個月，8 種母語輪流講","NT$160 / 年"],["家庭方案","最多 8 種母語同住一個屋簷下","NT$1,600 / 年"],["靈魂方案","新上市","您的靈魂 / 月"]]
+  :[["月訂方案","每個月重新認識自己","NT$16 / 月"],["年訂方案","一年 12 個月，8 種母語輪流講","NT$160 / 年"],["家庭方案","最多 8 種母語同住一個屋簷下","NT$1,600 / 年"]];
+ if(plan>=P.length)plan=1;
+ const rows=[["無限愛心","本來就無限",1],["無廣告","本來就沒有",1],["個人化人格練習",0,1],["隨時切換母語",0,1],["被一種語言定義的安心感",0,1],...(g>=4?[["Puzz 對您比較好",0,1],["Puzz 對您比較差","也會",1],["汪","汪",1]]:[])];
+ $("SUP").innerHTML=`<div class="supv"><div class="in"><button class="x" id="sx" aria-label="關閉">${I.x}</button>
+ <div class="slogo">Doulingo<span>${g>=4?"SUPUZZ":"SUPER"}</span></div><div class="dogw">${M(g>=3?"crazy":"happy")}</div>
+ <h1>${S.sup?"您已是 SUPER 會員":g>=4?"解鎖完整的 Puzz":"解鎖完整的您"}</h1><p class="sub2">${S.sup?"感謝您的支持。我們並未收取任何費用，但我們會記得您。":"八種人格母語，一次學會。營收將用於讓團隊從 2.5 人變成 3 人。"}</p>
+ <table class="cmp"><thead><tr><th></th><th>免費</th><th class="s">SUPER</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]?`<small style="color:#9fb3d1">${r[1]}</small>`:I.no}</td><td>${I.yes}</td></tr>`).join("")}</tbody></table>
+ ${S.sup?"":`<div class="plans">${P.map((p,i)=>`<button class="plan${plan===i?" on":""}" data-p="${i}">${i===1?'<span class="tag">最受歡迎</span>':""}<span class="dot"></span><span class="t"><b>${p[0]}</b><small>${p[1]}</small></span><span class="pr">${p[2]}</span></button>`).join("")}</div>`}
+ </div><div class="supbar"><div class="in2">${S.sup?`<button class="btn blue w" id="sx2">回去學習</button>`:`<button class="btn sup w" id="buyS">${g>=4?"免費試用 14 輩子":"免費試用 14 天"}</button><small>惡搞頁面，按下去不會收任何費用，也不需要輸入付款資料。</small>`}</div></div></div>`;
+ $("sx").onclick=()=>history.length>1?history.back():location.hash="learn";
+ if($("sx2"))$("sx2").onclick=()=>location.hash="learn";
+ $("SUP").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{plan=+b.dataset.p;superPage()});
+ if($("buyS"))$("buyS").onclick=()=>{S.sup=true;save();modal(`${M(G()>=4?"crazy":"happy")}<h2>${G()>=4?"訂閱成功。":"訂閱成功了……嗎？"}</h2><p>${G()>=4?"您的靈魂已交由 Puzz 保管。開玩笑的，我們什麼都沒收，也收不了。Puzz 很失望。":"這是惡搞頁面，我們沒有收您任何錢。但您的人格已經升級成 SUPER，愛心變成無限（跟原本一樣）。"}</p><div class="btns"><button class="btn w" data-close>好的</button></div>`);superPage();chrome()};
+}
+
+/* ---------- 對話框 ---------- */
+function modal(html,after){
+ $("MOD").innerHTML=`<div class="modal" id="mbg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+ $("mbg").onclick=e=>{if(e.target.id==="mbg"||e.target.closest("[data-close]"))closeModal()};
+ if(after)after();
+}
+const closeModal=()=>$("MOD").innerHTML="";
+
+/* ---------- 課程 ---------- */
+const app=$("app"),foot=$("foot");
+let LS,state,cur;
+const stage=b=>`<div class="stage">${M(LS.lv>=3?"crazy":"normal")}${LS.lv===2?M("normal"):""}<div class="bub">${b}</div></div>`;
+const tts=(t,slow)=>{try{const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=slow?.55:1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+function startNode(i){
+ const n=FLAT[i];
+ LS={tm:[],cl:[],lv0:n.lv||0,qs:n.k==="t"?ALL.slice():n.q.slice(),i:0,sc:{},xp:0,t0:Date.now(),node:i,final:n.k==="t",uc:UNITS[n.ui].c};
+ $("L").hidden=false;document.body.style.overflow="hidden";ask();
+}
+function closeLesson(){clearLS();$("L").hidden=true;document.body.style.overflow="";try{speechSynthesis.cancel()}catch(e){};go()}
+const R={
+ dark(q){cur={ready:()=>false};
+  return [`<div class="dark" id="dk"><div class="dlines" id="dl"></div><button class="dbtn" id="dok" hidden>……好</button></div>`,()=>{
+   const dk=$("dk");$("L").appendChild(dk);SFX.droneOn();S.dq.dk=(S.dq.dk||0)+1;save();let li=0;
+   const line=()=>{if(!dk.isConnected)return;if(li>=q.lines.length){LS.tm.push(setTimeout(()=>{$("dok").hidden=false},900));return}
+    const p=document.createElement("p");$("dl").appendChild(p);const t=q.lines[li++];let c=0;
+    const ty=()=>{if(!dk.isConnected)return;if(c<t.length){p.textContent=t.slice(0,++c);if(t[c-1]!=="…")SFX.type();LS.tm.push(setTimeout(ty,85))}else LS.tm.push(setTimeout(line,750))};ty()};
+   LS.tm.push(setTimeout(line,600));
+   $("dok").onclick=()=>{SFX.droneOff();dk.remove();LS.xp+=10;feedback(q.fb,"嚇到了嗎。")}}]},
+ slot(q){let res=null,spun=false;const K=Object.keys(LANG);
+  cur={ready:()=>!!res,res:()=>{const c={};res.forEach(k=>c[k]=(c[k]||0)+1);let k=res[1];for(const x in c)if(c[x]>1)k=x;const all=c[k]===3;
+   return{add:{[k]:all?2:1},fb:`抽中「${LANG[k].n}」。${all?"三個一樣。我們也嚇到了。":"差一點。差一點就是我們的人生寫照。"}本網站為假的，賭博有害健康，人格沒差。`}}};
+  return [`<div class="casino"><div class="mq"><span>恭喜您 恭喜您 您是今天第 1,000,000 位人格玩家 立即拉霸 免費領取您的人格 很便很划 YBSG 錯過不再 真的不再</span></div>
+  <div class="cz">人格大樂透</div><div class="jack">累積獎金：<b id="jp">2.5</b> 人</div>
+  <div class="reels">${[0,1,2].map(i=>`<div class="reel" id="r${i}">?</div>`).join("")}</div>
+  <button class="spin" id="spin">拉霸</button><p class="fine">※ 本網站為假的。由 Puzz 經營。Puzz 沒有營業登記。如果您相信會中獎，請也相信我是秦始皇。</p></div>`,()=>{
+   const iv=setInterval(()=>{const j=$("jp");if(j)j.textContent=(2.5+Math.random()*99999).toFixed(1)},90);LS.tm.push(iv);
+   $("spin").onclick=()=>{if(spun)return;spun=true;$("spin").textContent="轉轉轉";const out=[0,1,2].map(()=>K[Math.floor(Math.random()*K.length)]);
+    [0,1,2].forEach(i=>{const r=$("r"+i);const t=setInterval(()=>{r.textContent=LANG[K[Math.floor(Math.random()*K.length)]].ch;if(i===0)SFX.tick()},70);LS.tm.push(t);
+     LS.tm.push(setTimeout(()=>{clearInterval(t);r.textContent=LANG[out[i]].ch;r.style.color=LANG[out[i]].c[0];r.classList.add("stop");if(i===2){res=out;$("spin").textContent="開獎了";SFX.jackpot();upd()}},900+i*500))})}}]},
+ dodge(q){cur={ready:()=>false};
+  return [`<div class="arena" id="ar"><div class="tmr" id="tmr">8.0</div><div class="pz" id="pz">${M("crazy")}</div><p class="go" id="go">點一下開始</p></div><p class="hint">拖曳畫面或用左右鍵移動 Puzz。被東西碰到算輸，不管輸贏都會直接下一題。</p>`,()=>{
+   const ar=$("ar"),pz=$("pz");let run=false,done=false,x=.5,items=[],t0=0,last=0,sp=0,raf;
+   const W=()=>ar.clientWidth,H=()=>ar.clientHeight;
+   const put=()=>pz.style.left=(x*W()-34)+"px";put();
+   const mv=e=>{const r=ar.getBoundingClientRect();x=Math.min(.93,Math.max(.07,(e.clientX-r.left)/r.width));put()};
+   const TX=["星期一","帳單","早八","群組 99+","已讀","鬧鐘","社死","腦霧","芭比Q","寄了","前任","「在嗎」","報告","主管","超派鐵拳","尬電"];
+   const end=(win,what)=>{if(done)return;done=true;run=false;cancelAnimationFrame(raf);if(state!=="ask")return;LS.xp+=10;addSc(win?{read:1}:{later:1});
+    feedback(win?"您躲過了所有東西。算贏。贏了沒有獎品，跟人生一樣。":`您被「${what}」擊中。算輸。輸了也沒有懲罰，我們直接進下一題。`,win?"閃避成功。":"被擊中了。")};
+   const loop=now=>{if(!run||state!=="ask")return;const el=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;$("tmr").textContent=Math.max(0,8-el).toFixed(1);
+    if(el-sp>Math.max(.28,.55-el*.04)){sp=el;const d=document.createElement("div");d.className="fall";d.textContent=TX[Math.floor(Math.random()*TX.length)];ar.appendChild(d);items.push({d,x:Math.random()*(W()-80),y:-30,v:150+Math.random()*120+el*25})}
+    const pr=pz.getBoundingClientRect();
+    for(const it of items){it.y+=it.v*dt;it.d.style.transform=`translate(${it.x}px,${it.y}px)`;const r=it.d.getBoundingClientRect();
+     if(r.right>pr.left+16&&r.left<pr.right-16&&r.bottom>pr.top+18&&r.top<pr.bottom-6){it.d.classList.add("hit");SFX.hit();end(false,it.d.textContent);return}}
+    items=items.filter(it=>{if(it.y>H()+20){it.d.remove();return false}return true});
+    if(el>=8){SFX.jackpot();end(true);return}raf=requestAnimationFrame(loop)};
+   ar.onpointerdown=e=>{if(!run&&!done){run=true;$("go").remove();t0=last=performance.now();raf=requestAnimationFrame(loop)}mv(e)};
+   ar.onpointermove=e=>{if(run)mv(e)};
+   const kf=e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();if(!run&&!done){run=true;$("go").remove();t0=last=performance.now();raf=requestAnimationFrame(loop)}x=Math.min(.93,Math.max(.07,x+(e.key==="ArrowLeft"?-.08:.08)));put()}};
+   window.addEventListener("keydown",kf);LS.cl.push(()=>{window.removeEventListener("keydown",kf);run=false;cancelAnimationFrame(raf)})}]},
+ choice(q,kind){
+  const o=shuffle(q.o);let s=null;
+  const body=kind==="image"
+   ?`<div class="cards">${o.map((x,n)=>`<button class="pcard" data-n="${n}">${x[3][0]==="@"?`<span class="pdog${x[3]==="@flip"?" flip":""}">${M(x[3]==="@flip"?"normal":x[3].slice(1))}</span>`:pic(x[3])}<span><b>${MAD.num[LS.lv][n]}</b><em class="lb">${x[0]}</em></span></button>`).join("")}</div>`
+   :`<div class="opts">${o.map((x,n)=>`<button class="opt" data-n="${n}"><b>${MAD.num[LS.lv][n]}</b><span><em class="lb">${x[0]}</em></span></button>`).join("")}</div>`;
+  cur={pick:n=>{s=n;app.querySelectorAll("[data-n]").forEach(b=>b.classList.toggle("sel",+b.dataset.n===n));upd()},ready:()=>s!==null,res:()=>({add:{[o[s][1]]:1},fb:o[s][2]})};
+  return [body,()=>{app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>cur.pick(+b.dataset.n));if(LS.lv>=3)chaos()}];
+ },
+ select(q){const [b,f]=R.choice(q);return [stage(q.b)+b,f]},
+ image(q){return R.choice(q,"image")},
+ listen(q){const [b,f]=R.choice(q);
+  return [`<div class="listen"><button class="spk" id="sp" aria-label="播放">${spkI(54)}</button><button class="spk sm" id="sl" aria-label="慢速播放">${turtle}</button></div><p class="trans" id="tr"></p>`+b,
+  ()=>{f();const show=()=>$("tr").textContent="「"+q.say+"」";$("sp").onclick=()=>{tts(q.say);show()};$("sl").onclick=()=>{tts(q.say,1);show()}}]},
+ dialog(q){const [b,f]=R.choice(q);
+  return [`<div class="chat"><div class="crow">${M(LS.lv>=3?"crazy":"normal")}<div class="cb">${q.chat}</div></div><div class="crow me"><div class="cb" id="mine">＿＿＿</div></div></div>`+b,
+  ()=>{f();const p=cur.pick;cur.pick=n=>{p(n);$("mine").textContent=app.querySelector(`[data-n="${n}"] .lb`).textContent}}]},
+ fill(q){const o=shuffle(q.o);let s=null;
+  cur={pick:n=>{s=n;$("bl").textContent=o[n][0];app.querySelectorAll(".chip").forEach(b=>b.classList.toggle("sel",+b.dataset.n===n));upd()},ready:()=>s!==null,res:()=>({add:{[o[s][1]]:1},fb:o[s][2]})};
+  return [`<div class="sent">${q.s[0]}<span class="blank" id="bl">&nbsp;</span>${q.s[1]}</div><div class="chips">${o.map((x,n)=>`<button class="chip" data-n="${n}">${x[0]}</button>`).join("")}</div>`,
+  ()=>app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>cur.pick(+b.dataset.n))]},
+ bank(q){const tl=shuffle(q.tiles);let used=[];
+  const draw=()=>{$("ln").innerHTML=used.map(n=>`<button class="wt" data-u="${n}">${tl[n][0]}</button>`).join("");
+   app.querySelectorAll(".bank .wt").forEach(b=>b.classList.toggle("used",used.includes(+b.dataset.w)));
+   app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{used=used.filter(x=>x!==+b.dataset.u);draw()});upd()};
+  cur={ready:()=>used.length>0,res:()=>{const c={};used.forEach(n=>{const k=tl[n][1];if(k)c[k]=(c[k]||0)+1});
+   const top=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||"whatever";
+   return{add:{[top]:1},fb:"「"+used.map(n=>tl[n][0]).join("")+"」 "+q.fbk[top]}}};
+  return [stage(q.b)+`<div class="line" id="ln" aria-label="你的回答"></div><div class="bank">${tl.map((x,n)=>`<button class="wt" data-w="${n}">${x[0]}</button>`).join("")}</div>`,
+  ()=>app.querySelectorAll(".bank .wt").forEach(b=>b.onclick=()=>{used.push(+b.dataset.w);draw()})]},
+ match(q){const r=shuffle(q.R);let aL=null,aR=null,pr={};
+  const draw=()=>{const pl=Object.keys(pr).map(Number);
+   app.querySelectorAll(".mt").forEach(b=>{const n=+b.dataset.i,L=b.dataset.s==="L";b.className="mt";
+    const k=L?(pl.includes(n)?n:-1):pl.find(x=>pr[x]===n);
+    if(k!==undefined&&k>=0)b.classList.add("p"+k);else if(L?aL===n:aR===n)b.classList.add("act")});upd()};
+  const tap=(L,n)=>{const pl=Object.keys(pr).map(Number);
+   if(L&&pl.includes(n)){delete pr[n];aL=null;return draw()}
+   if(!L){const k=pl.find(x=>pr[x]===n);if(k!==undefined){delete pr[k];aR=null;return draw()}}
+   if(L)aL=aL===n?null:n;else aR=aR===n?null:n;
+   if(aL!==null&&aR!==null){pr[aL]=aR;aL=aR=null}draw()};
+  cur={ready:()=>Object.keys(pr).length===4,res:()=>{const a=r[pr[0]],b=r[pr[1]];return{add:{[a[1]]:1,[b[1]]:.5},fb:`${q.pfx||"第 1 名是"}「${a[0]}」：${q.fb[a[1]]}`}}};
+  return [`<div class="mtx"><div>${q.L.map((x,n)=>`<button class="mt" data-s="L" data-i="${n}">${x}</button>`).join("")}</div><div>${r.map((x,n)=>`<button class="mt" data-s="R" data-i="${n}">${x[0]}</button>`).join("")}</div></div><p class="hint">點左邊再點右邊配成一對，點已配對的可以重配</p>`,
+  ()=>app.querySelectorAll(".mt").forEach(b=>b.onclick=()=>tap(b.dataset.s==="L",+b.dataset.i))]},
+ speak(q){cur={ready:()=>false};
+  return [stage(`<span style="display:flex;gap:10px;align-items:center"><button class="spk sm" id="sp" style="width:44px;height:44px;border-radius:12px;box-shadow:0 4px 0 var(--blued)" aria-label="播放">${spkI(24)}</button>${q.say}</span>`)+
+   `<button class="mic" id="mic">${micI}<span class="lbl">點擊說話</span><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></button>`,
+  ()=>{$("sp").onclick=()=>tts(q.say);
+   $("mic").onclick=()=>{if(state!=="ask")return;$("mic").classList.add("on");state="rec";SFX.tap();
+    setTimeout(()=>{LS.xp+=10;addSc({E:1});feedback(q.ok||"您在公共場合大聲宣布想一個人靜靜。周圍確實安靜了，原因是大家都在看您。")},1600)};
+   $("skip").textContent="現在不能說話";
+   $("skip").onclick=()=>{if(state!=="ask")return;LS.xp+=10;addSc({I:1});feedback(q.no||"「現在不能說話」已使用。根據紀錄，這是您本週第十一次使用。我們不介意，只是有在算。")}}]},
+ type(q){cur={ready:()=>$("ta").value.trim().length>0,res:()=>{const v=$("ta").value.trim(),s="「"+esc(v.slice(0,30))+(v.length>30?"…":"")+"」";
+   const T=q.t4,r=/不/.test(v)?T.no:v.length<=3?T.short:(/[!！~～?？]|哈|欸|怎麼了/.test(v)||v.length>=8)?T.hot:T.mid;
+   return{add:{[r[0]]:1},fb:s+" "+r[1]}}};
+  return [stage(q.b)+`<textarea id="ta" placeholder="輸入您的回覆" maxlength="80" aria-label="您的回覆"></textarea>`,()=>{$("ta").oninput=upd}]},
+ write(q){
+  let strokes=[],t0=0,t1=0,cv,ctx,W=0,H=0,down=false;
+  const css=n=>{const e=document.createElement("i");e.style.color=`var(${n})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+  const redraw=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+   ctx.clearRect(0,0,W,H);const s=H*.78,x0=(W-s)/2,y0=(H-s)/2;
+   ctx.strokeStyle=css("--line");ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.strokeRect(x0,y0,s,s);
+   ctx.beginPath();ctx.moveTo(x0,H/2);ctx.lineTo(x0+s,H/2);ctx.moveTo(W/2,y0);ctx.lineTo(W/2,y0+s);ctx.moveTo(x0,y0);ctx.lineTo(x0+s,y0+s);ctx.moveTo(x0+s,y0);ctx.lineTo(x0,y0+s);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle=css("--line");ctx.font=`900 ${s*.86}px "Noto Sans TC",sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(q.ch,W/2,H/2+s*.03);
+   ctx.strokeStyle=css("--h");ctx.lineWidth=13;ctx.lineCap=ctx.lineJoin="round";
+   strokes.forEach(st=>{ctx.beginPath();st.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(st.length===1)ctx.lineTo(st[0][0]+.1,st[0][1]);ctx.stroke()})};
+  const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cur={ready:()=>strokes.length>0,res:()=>{
+   const ps=strokes.flat(),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);
+   const size=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/(H*.78);
+   const sec=(t1-t0)/1000,big=size>.8,slow=sec>4;
+   return{add:{[big?"E":"I"]:1,[slow?"J":"P"]:1},fb:`筆跡分析如下，本分析未經任何專業認證：${big?"字體超出格線，顯示您渴望被看見":"字體集中於格子正中央，顯示您連寫字都不想打擾別人"}；${slow?`書寫耗時 ${sec.toFixed(1)} 秒，期間 Puzz 睡著兩次`:`書寫耗時 ${sec.toFixed(1)} 秒，完成後連您本人都無法辨識`}。`}}};
+  return [`<div class="hw"><canvas id="cv" aria-label="手寫區，照著灰色的字描"></canvas><button class="clr" id="clr">清除</button></div><p class="hint">用手指或滑鼠照著灰色的「${q.ch}」描一次</p>`,
+  ()=>{cv=$("cv");ctx=cv.getContext("2d");redraw();
+   const ro=new ResizeObserver(redraw);ro.observe(cv);
+   cv.onpointerdown=e=>{if(state!=="ask")return;down=true;cv.setPointerCapture(e.pointerId);if(!t0)t0=Date.now();strokes.push([pt(e)]);redraw()};
+   cv.onpointermove=e=>{if(!down)return;strokes[strokes.length-1].push(pt(e));redraw()};
+   cv.onpointerup=cv.onpointercancel=()=>{if(!down)return;down=false;t1=Date.now();upd()};
+   $("clr").onclick=()=>{if(state!=="ask")return;strokes=[];t0=t1=0;redraw();upd()}}]}
+};
+const MUT=["汪","都可以","選我","不要選我","？？？","Puzz","（已讀）","我們沒事"];
+function flyTo(v,dog){const a=v.getBoundingClientRect(),b=(dog||v).getBoundingClientRect();v.style.transition="transform .7s cubic-bezier(.5,-0.4,.8,.6),opacity .7s";v.style.transform=`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(.1) rotate(540deg)`;v.style.opacity="0";v.style.pointerEvents="none";setTimeout(()=>v.remove(),720)}
+function setHint(t){const h=app.querySelector(".hint2");if(h)h.innerHTML=I.bulb+esc(t)}
+function chaos(){
+ const opts=()=>[...app.querySelectorAll("[data-n]")].filter(b=>b.isConnected&&b.style.opacity!=="0");
+ const dog=()=>app.querySelector(".stage svg.m,.crow svg.m");
+ if(Math.random()<.75)LS.tm.push(setTimeout(()=>{if(state!=="ask")return;const c=opts().filter(b=>!b.classList.contains("sel"));if(c.length<3)return;flyTo(c[Math.floor(Math.random()*c.length)],dog());SFX.steal();setTimeout(SFX.bark,500);S.dq.st=(S.dq.st||0)+1;save();setHint("Puzz 拿走了一個選項。牠不會還。")},1600+Math.random()*1400));
+ if(Math.random()<.6)LS.tm.push(setTimeout(()=>{if(state!=="ask")return;const c=opts().filter(b=>!b.classList.contains("bit"));const v=c[Math.floor(Math.random()*c.length)];if(!v)return;v.classList.add("bit");SFX.bark();v.insertAdjacentHTML("beforeend",'<i class="bite">被 Puzz 咬壞了，但還是可以選</i>')},3600+Math.random()*1500));
+ if(LS.lv>=4){let n=0;const iv=setInterval(()=>{if(state!=="ask"||n++>6){clearInterval(iv);return}const c=opts();const v=c[Math.floor(Math.random()*c.length)];const l=v&&v.querySelector(".lb");if(l){l.textContent=MUT[Math.floor(Math.random()*MUT.length)];v.classList.add("mut")}},1700);LS.tm.push(iv);
+  if(Math.random()<.6){const p=cur.pick;let once=false;cur.pick=n=>{p(n);if(once)return;once=true;LS.tm.push(setTimeout(()=>{if(state!=="ask")return;const c=opts().map(b=>+b.dataset.n).filter(k=>k!==n);if(!c.length)return;p(c[Math.floor(Math.random()*c.length)]);say("Puzz 幫您改了答案。不用謝。")},700))}}}
+}
+const JUNK=[["一隻拖鞋",null],["荷包蛋（半熟）",null],["您的週末",null],["一張帳單",null],["Puzz 的球",null],["67",null],["一隻水豚",null],["「要確欸」",null],["您的報告（沒存檔）",null],["已讀不回語辭典","dict"],["發光的花","flower"],["下次約兌換券","coupon"],["骨頭","bone"],["狗狗轉圈貼圖","stk"]];
+function spawnJunk(){if(state!=="ask"&&state!=="fb")return;const j=JUNK[Math.floor(Math.random()*JUNK.length)];const b=document.createElement("button");b.className="junk"+(Math.random()<.5?" rev":"");b.style.top=(12+Math.random()*60)+"vh";b.innerHTML=j[1]?SI[j[1]]:`<span>${j[0]}</span>`;b.setAttribute("aria-label",j[0]);
+ b.onclick=()=>{SFX.pop();S.dq.jk=(S.dq.jk||0)+1;save();say(`您抓到了「${j[0]}」。沒有用。`);b.remove()};$("L").appendChild(b);SFX.whoosh();setTimeout(()=>b.remove(),5200)}
+function clearLS(){if(!LS)return;(LS.tm||[]).forEach(t=>{clearTimeout(t);clearInterval(t)});(LS.cl||[]).forEach(f=>f());LS.tm=[];LS.cl=[];document.querySelectorAll(".junk,#dk").forEach(e=>e.remove())}
+function upd(){SFX.tap();const c=$("chk");if(c)c.disabled=!cur.ready()}
+function ask(){
+ clearLS();state="ask";const q=Q[LS.qs[LS.i]];LS.qt=Date.now();LS.lv=lvNow();const lv=LS.lv;$("L").className="lesson mad"+lv;
+ foot.className="foot";
+ foot.innerHTML=`<div class="fin"><button class="btn ghost" id="skip">${MAD.skip[lv]}</button><button class="btn" id="chk" disabled>${MAD.chk[lv]}</button></div>`;
+ const [body,bind]=R[q.t](q);
+ app.innerHTML=`<div class="top"><button class="x" id="quit" aria-label="離開課程">${I.x}</button>
+ <div class="bar" role="progressbar" aria-valuenow="${LS.i}" aria-valuemax="${LS.qs.length}"><i style="width:${Math.min(100,Math.max(4,LS.i/LS.qs.length*100+(lv===3?(Math.random()*40-20):0)))}%"></i>${lv===4?"<em>進度：有</em>":""}</div>
+ <div class="hearts" title="心理測驗不會答錯，所以不會扣心">${I.heart}${S.sup&&lv<2?"∞":MAD.hp[lv]}</div></div>
+ <div class="popa"><p class="kind">${q.k}${MAD.kind[lv]}</p><h1>${lv===4?[...q.p].map(c=>`<span style="font-size:${(.75+Math.random()*.7).toFixed(2)}em;display:inline-block;transform:rotate(${(Math.random()*16-8).toFixed(0)}deg)">${c}</span>`).join(""):q.p}</h1>${lv?`<p class="hint2">${I.bulb}${MAD.hint[lv][Math.floor(Math.random()*MAD.hint[lv].length)]}</p>`:""}${body}</div>${lv===4?`<div class="floaty">${[0,1,2,3,4,5].map(k=>`<span style="left:${k*17}%;animation-delay:-${k*2.3}s;animation-duration:${9+k%3*3}s">${M(k%2?"crazy":"happy")}</span>`).join("")}</div>`:""}`;
+ $("quit").onclick=()=>modal(`${M("normal")}<h2>確定要離開嗎</h2><p>您可以離開。Puzz 會留在原地，我們也會。這不是情緒勒索，只是陳述事實。</p><div class="btns"><button class="btn blue w" data-close>好，我留下</button><button class="end" id="endL">我還是要走</button></div>`,()=>{$("endL").onclick=()=>{closeModal();closeLesson()}});
+ $("skip").onclick=()=>{if(state!=="ask")return;addSc({P:1});feedback(["這題是我們 2.5 人熬了三個晚上寫的。沒關係，我們沒事。","這題是我們 2.5 人熬了三個晚上寫的。沒關係，我們沒事。","逃避成功。我們假裝沒看到。","您逃避了現實。現實目前也在逃避您。","汪。（Puzz 允許您跳過。）"][LS.lv],["已跳過。","已跳過。","已逃避。","已逃避現實。","汪。"][LS.lv])};
+ let dodges=lv===4?2:0;$("chk").onclick=()=>{if(dodges>0&&cur.ready()){dodges--;$("chk").style.transform=`translate(${-20-Math.random()*120}px,${-10-Math.random()*40}px) rotate(${Math.random()*24-12}deg)`;SFX.boing();say(dodges?"檢查按鈕不想被按。":"檢查按鈕對您使出超派鐵拳，然後逃走了。最後一次。");return}judge()};
+ if(lv>=3)LS.tm.push(setInterval(spawnJunk,lv===4?1800:2800));
+ bind();$("L").scrollTo(0,0);
+}
+function judge(){
+ if(state!=="ask"||!cur.ready())return;
+ if(Date.now()-LS.qt>1e4){S.hes=true;save()}
+ const r=cur.res();addSc(r.add);LS.xp+=10;feedback(r.fb);
+}
+function feedback(text,title){
+ state="fb";
+ app.querySelectorAll(".opt,.pcard,.chip,.wt,.mt,.mic,textarea,.clr").forEach(b=>b.disabled=true);
+ app.querySelectorAll(".stage svg.m,.crow svg.m").forEach(s=>s.outerHTML=M(LS.lv>=3?"crazy":"happy"));const PRL=MAD.pr[LS.lv]||PR;
+ foot.className="foot ok";(LS.lv>=3&&Math.random()<.45?SFX.bark:SFX.ok)();
+ foot.innerHTML=`<div class="fin popa"><div class="msg"><div class="ico">${okI}</div><div><h2>${title||PRL[Math.floor(Math.random()*PRL.length)]}</h2><p>${text}</p></div></div><button class="btn" id="next">繼續</button></div>`;
+ $("next").onclick=next;$("next").focus();
+}
+function next(){clearLS();LS.i++;LS.i<LS.qs.length?ask():lessonEnd()}
+function lessonEnd(){
+ clearLS();state="end";$("L").className="lesson"+(LS.final?" mad4":LS.lv>=2?" mad"+LS.lv:"");SFX.done();
+ let xp=(LS.final?30:10)+LS.xp/ (LS.final?2:1)|0;if(S.dbl){xp*=2;S.dbl=false}
+ LS.earned=xp;
+ const sec=Math.round((Date.now()-LS.t0)/1000),tm=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+ if(LS.final){
+  const ks=Object.keys(LANG),sc=LS.sc,tot=ks.reduce((a,k)=>a+(sc[k]||0),0)||1,top=ks.slice().sort((a,b)=>(sc[b]||0)-(sc[a]||0))[0],L=LANG[top];
+  const pur=Math.round((sc[top]||0)/tot*100);
+  const lv=LEVEL.find(l=>pur<l[0]);S.type=L.n;S.lv=lv[1];
+  app.innerHTML=`<div class="end popa"><p class="calm">我們恢復冷靜了。我們恢復冷靜了。我們恢</p><p class="kind" style="margin:0">檢定完成。經審慎評估（並沒有），您的人格母語為</p><div class="spinflag">${flag(L,128)}</div>
+  <div class="lname wob">${L.n}</div><div class="verdict">${pick(["YBSG。","不敢相信。","要確欸。","我沒了。","67。","芭比Q了。","尬電。","來都來了。"])}</div><div class="lvl"><b>${lv[1]}</b>${lv[2]}・${lv[3]}</div>
+  <div class="quote"><small>母語人士最常說</small>「${L.ph}」</div>
+  <p class="desc">${L.d}</p>
+  <div class="st3"><div class="st" style="--c:var(--gold)"><small>總經驗值</small><div>${I.bolt}${xp}</div></div><div class="st" style="--c:var(--green)"><small>流利度</small><div>${pur}%</div></div><div class="st" style="--c:var(--blue)"><small>用時</small><div>${tm}</div></div></div>
+  <div class="facts"><div><span>全球使用人口</span><b>${L.sp}</b></div><div><span>最難溝通的語言</span><b>${L.hard}</b></div><div><span>建議第二外語</span><b>${L.next}</b></div></div>
+  <p class="note2">本結果由 Doulingo 團隊 2.5 人共同判定（其中 0.5 人是 Puzz），準確度尚在檢討中。若您不滿意，我們會難過，但會尊重。我們沒事。</p><div class="dogend">${M("crazy")}</div></div><div class="floaty">${[0,1,2,3,4,5].map(k=>`<span style="left:${k*17}%;animation-delay:-${k*2.3}s;animation-duration:${9+k%3*3}s">${M(k%2?"crazy":"happy")}</span>`).join("")}</div>`;
+  foot.className="foot";
+  foot.innerHTML=`<div class="fin" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn blue" id="cp" style="min-width:0">複製結果</button><a class="btn" href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener" style="min-width:0">追蹤我們的 IG</a><button class="btn ghost" id="fin" style="grid-column:1/-1">繼續</button></div>`;
+  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(`我在「Doulingo」測出我的人格母語是「${L.n}」，程度 ${lv[1]}。母語人士最常說：「${L.ph}」`);say("已複製，快去貼到脆上")}catch(e){say("複製失敗，請手動截圖")}};
+ }else{
+  app.innerHTML=`<div class="end popa">${M("happy")}<h1 class="big">課程已完成。</h1>
+  <div class="st3"><div class="st" style="--c:var(--gold)"><small>總經驗值</small><div>${I.bolt}${xp}</div></div><div class="st" style="--c:var(--green)"><small>全數正確</small><div>${I.target}100%</div></div><div class="st" style="--c:var(--blue)"><small>${sec<60?"速度偏快":"速度偏慢"}</small><div>${I.clock}${tm}</div></div></div>
+  <p class="desc" style="color:var(--mute)">心理測驗沒有錯誤答案，因此本次滿分不具參考價值。我們仍為您感到驕傲。</p></div>`;
+  foot.className="foot";foot.innerHTML=`<div class="fin" style="justify-content:flex-end"><button class="btn" id="fin">繼續</button></div>`;
+ }
+ $("fin").onclick=commit;$("L").scrollTo(0,0);
+}
+function commit(){
+ const first=S.last!==today();
+ S.xp+=LS.earned;S.xpDay+=LS.earned;S.lessDay++;S.gems+=5;
+ if(LS.node===S.done)S.done++;
+ if(first){S.streak=S.last===yest()?S.streak+1:1;S.last=today()}
+ save();
+ if(first)streakScreen();else closeLesson();
+}
+function streakScreen(){
+ SFX.streak();
+ const days=["一","二","三","四","五","六","日"],w=(new Date().getDay()+6)%7;
+ app.innerHTML=`<div class="end popa"><div class="flame">${I.fire().replace('class="ic"','style="width:150px;height:170px"')}</div><div class="snum">${S.streak}</div><h1 style="font-size:26px;color:var(--orange)">天連勝紀錄。</h1>
+ <div class="week">${days.map((d,i)=>`<div>${d}<i class="${i<=w&&i>w-S.streak?"on":""}">${i<=w&&i>w-S.streak?okI.replace('width="34" height="34"','width="16" height="16" style="color:#fff"'):""}</i></div>`).join("")}</div>
+ <p class="desc" style="color:var(--mute)">我們每天都會在這裡等您。如果您明天沒有來，我們不會怎樣，只會檢討自己哪裡做得不好。</p></div>`;
+ foot.className="foot";foot.innerHTML=`<div class="fin" style="justify-content:flex-end"><button class="btn" id="fin2">繼續</button></div>`;
+ $("fin2").onclick=closeLesson;
+}
+
+/* ---------- 路由 ---------- */
+function go(){
+ clearInterval(PT);PT=null;home();
+ const r=route();chrome();
+ $("SUP").innerHTML="";
+ if(r==="learn")learn();else if(r==="rank")rank();else if(r==="quests")questsPage();else if(r==="shop")shop();else if(r==="profile")profile();
+ else if(r==="super"){learn();superPage()}
+ if(r!=="super")window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",()=>{closeModal();go()});
+document.addEventListener("keydown",e=>{
+ if($("L").hidden)return;
+ if(state==="ask"&&cur&&cur.pick&&/^[1-4]$/.test(e.key)&&e.target.tagName!=="TEXTAREA")cur.pick(+e.key-1);
+ else if(e.key==="Enter"&&!e.shiftKey&&!$("MOD").innerHTML){if(state==="ask"&&cur.ready()){e.preventDefault();judge()}else if(state==="fb"){e.preventDefault();next()}}
+});
+go();
+}
+</script>
+</body>
+</html>
