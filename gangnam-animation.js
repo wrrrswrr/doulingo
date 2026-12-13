@@ -23,7 +23,8 @@ function createGangnamAnimation(canvas) {
     g.fillRect(x - w / 2, y - h / 2, w, h);
   }
   function bg(col) {
-    rect(0, 0, 800, 1400, col);
+    // 畫得比設計尺寸大很多，螢幕比 9:16 長或寬時背景也能鋪滿
+    rect(0, 0, 4000, 4000, col);
   }
   function star(x, y, r, col, a = 0, n = 8, k = 0.38) {
     at(x, y, a, () => {
@@ -76,7 +77,14 @@ function createGangnamAnimation(canvas) {
       beat = (t - 0.09) / b,
       p = beat % 1,
       q = exp(-8 * p);
-    g.setTransform(canvas.width / 720, 0, 0, canvas.height / 1280, canvas.width / 2, canvas.height / 2);
+    // 畫布跟著實際顯示尺寸，內容以 720×1280 的設計等比例縮放置中，不再固定 9:16
+    const box = canvas.getBoundingClientRect(), ratio = Math.min(2, window.devicePixelRatio || 1);
+    let w = Math.round(box.width * ratio), h = Math.round(box.height * ratio);
+    const cap = 1920 / Math.max(w, h, 1);
+    if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
+    if (w > 0 && h > 0 && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
+    const scale = Math.min(canvas.width / 720, canvas.height / 1280);
+    g.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
     g.translate(8 * q * sin(i * 3), 10 * q * cos(i * 2));
     // 第一段英文大字
     if (t < 3.71) {

@@ -96,7 +96,7 @@
 @keyframes finale-villager-hit{25%{filter:sepia(1) saturate(7) hue-rotate(320deg);transform:translateX(-5px)}60%{transform:translateX(5px)}}
 @keyframes finale-letter{85%{opacity:1}to{transform:translate(-71cqw,var(--spread)) rotate(-18deg);opacity:.25}}
 .finale-kinetic{height:100%;display:grid;place-items:center;overflow:hidden;background:#121024}
-.finale-kinetic canvas{display:block;width:100%;height:100%;object-fit:contain}
+.finale-kinetic canvas{display:block;width:100%;height:100%}
 .finale-prize{background:radial-gradient(#334ae3,#0a155f 85%);color:#fff}
 .finale-prize :is(.finale-balance,.finale-exit){color:#dbf4ff}
 .finale-prize h1,.finale-prize .finale-amount{color:#fff368;text-shadow:2px 3px #182378}

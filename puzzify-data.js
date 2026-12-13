@@ -45,7 +45,8 @@ const puzzifySignals={
  // 全家：七成以上排對、全部放但順序不同、很快就不上這個破課、只放了部分
  checkout:[[-2,0,1,0,2],[2,0,0,1,1],[1,-2,2,-2,1],[0,1,null,-2,-2]],
  match:[[0,3,-1,3,0],[0,-1,3,-1,1],[1,0,-1,1,-1],[-2,0,2,0,2],[2,1,-2,1,-1]],
- handwriting:[[null,1,null,-3,-2],[null,0,null,2,3]],
+ // 手寫：空白、寫字、笑臉、哭臉、愛心、圓圈、打叉、塗滿、塗掉、畫圖、髒話（順序同 handwritingShapes）
+ handwriting:[[null,1,null,-3,-2],[null,0,null,1,1],[0,3,null,1,-1],[1,2,null,2,-2],[-1,3,-1,2,1],[-1,0,1,-2,-2],[1,-3,1,-1,1],[3,-1,null,2,2],[2,-1,null,-1,1],[2,1,null,2,-1],[3,-2,null,0,2]],
  reading:[[-3,1,null,-1,1],[0,2,null,1,-1],[1,3,null,2,2],[3,-2,null,1,-2]],
  gift:[[-1,2,-1,0,-1],[0,1,1,1,1],[3,0,0,2,0],[1,1,-1,0,-1]],
  storyOne:[[1,0,-1,2,2],[-1,-1,null,-1,-2],[-2,0,null,-2,1]],
@@ -78,8 +79,8 @@ function puzzifyScore(groups) {
  });
 }
 
-// Calibrated with both birthday variants under the random-answer model.
-const puzzifyDistanceOffsets=[-601,-1329,57,-564,837,-100,106,-43,-365,-388,1276,754,411,566,-624];
+// 校正方式：生日題兩種版本各半，全家題和手寫題用三種不同的作答比例同時模擬，每種比例下每個人格都在 6% 以上
+const puzzifyDistanceOffsets=[-788,-1227,-317,-917,571,-386,703,-36,-552,-61,1389,525,49,529,-595];
 function puzzifyWinner(scores) {
  return puzzifyPeople.map((person,index)=>({index,distance:person.score.reduce((sum,ideal,i)=>sum+(ideal-scores[i])**2,0)-puzzifyDistanceOffsets[index]}))
   .sort((a,b)=>a.distance-b.distance||a.index-b.index)[0].index;
@@ -95,7 +96,7 @@ function puzzifyGroups(state) {
  const matched=unitTwoQuestions[0].right.indexOf(two.match?.pairs?.find(([name])=>name==="您")?.[1]);
  return [
   [option(one.birthday?.variant==="social"?"birthdaySocial":"birthday",one.birthday?.variant==="social"?retakeBirthday:unitOneQuestions[0],one.birthday?.answer),option("retirement",unitOneQuestions[1],one.retirement?.answer),puzzifyCalibrated.grandma[grandmother],option("fill",unitOneQuestions[3],one.fill?.answer),puzzifyCalibrated.checkout[checkoutKind]],
-  [puzzifyCalibrated.match[matched],Number.isFinite(two.handwriting?.strokes)?puzzifyCalibrated.handwriting[Number(two.handwriting.strokes>0)]:null,option("reading",unitTwoQuestions[2],two.reading?.answer),option("gift",unitTwoQuestions[3],two.gift?.answer)],
+  [puzzifyCalibrated.match[matched],Number.isFinite(two.handwriting?.strokes)?puzzifyCalibrated.handwriting[Math.max(0,handwritingShapes.indexOf(handwritingScoreShape[two.handwriting.shape]||two.handwriting.shape||(two.handwriting.strokes>0?"writing":"blank")))]:null,option("reading",unitTwoQuestions[2],two.reading?.answer),option("gift",unitTwoQuestions[3],two.gift?.answer)],
   [puzzifyCalibrated.storyOne[story[0]?.answer],puzzifyCalibrated.storyTwo[story[1]?.answer],puzzifyCalibrated.storyThree[story[2]?.answer]],
   [puzzifyCalibrated.chair[boss.chair?.pick],puzzifyCalibrated.double[boss.double?Number(boss.double.choice==="doubled"):-1],puzzifyCalibrated.potato[boss.potato?Number(boss.potato.outcome==="saved"):-1],puzzifyCalibrated.ad[boss.ad?.entered?0:boss.ad?.declined?1:-1]],
  ];

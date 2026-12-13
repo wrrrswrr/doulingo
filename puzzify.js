@@ -268,7 +268,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   const back=firstView?(summary?'<button type="button" data-recap="done">完成</button>':'<span aria-hidden="true"></span>'):`<button type="button" data-recap="home" aria-label="${esc(exitLabel)}">×</button>`;
   const navigation=`<header class="recap-header">${back}<span>${summary?"年度總結":`${index+1} / ${cards.length}`}</span><div class="recap-transport"><button type="button" data-recap="play"></button>${summary&&!firstView?'<button type="button" data-recap="replay" aria-label="重新播放回顧">↺</button>':""}</div></header>`;
   const controls=summary?`<footer class="recap-dock"><div class="recap-tools"><button class="recap-primary" data-recap="save">下載人格圖</button><button data-recap="video">下載影片</button></div><p class="recap-status" role="status" hidden></p><nav class="recap-links" aria-label="節目連結"><a href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="${episodeTwo}" target="_blank" rel="noopener noreferrer">觀看第二集</a><a href="${puzzifyFormURL}" target="_blank" rel="noopener noreferrer">點子募集</a></nav></footer>`:"";
-  root.innerHTML=`<section class="recap-shell ${summary?"recap-summary":"recap-playing"}" style="--recap-base:${theme[0]};--recap-ink:${theme[1]};--recap-accent:${theme[2]}">${meter}${navigation}<div class="recap-card${summary?" recap-preview":""}"><p class="visually-hidden" role="status">${esc(detail(card))}</p></div>${controls}</section>`;
+  root.innerHTML=`<section class="recap-shell ${summary?"recap-summary":"recap-playing"}" style="--recap-base:${theme[0]};--recap-ink:${theme[1]};--recap-accent:${theme[2]}">${meter}${navigation}<div class="recap-card${summary?" recap-preview":""}"><p class="visually-hidden" role="status">${esc(detail(card))}</p>${summary?'<span class="recap-zoom-badge" aria-hidden="true">⤢</span><p class="recap-zoom-hint" aria-hidden="true">截圖後點一下返回</p>':""}</div>${controls}</section>`;
   root.querySelector(".recap-card").prepend(canvas);
   root.scrollTop=0;
   onPosition(index);
@@ -300,6 +300,13 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
  function activate(event){
   const button=event.target.closest("[data-recap]");
   if(button?.dataset.recap!=="play")resumeOnGesture();
+  // 年度總結：點人格圖放大成全螢幕方便截圖，再點一下返回
+  const shell=root.querySelector(".recap-summary");
+  if(shell&&!button&&!event.target.closest("a,.recap-dock")&&(shell.classList.contains("recap-zoomed")||event.target.closest(".recap-card"))){
+   const zoomed=shell.classList.toggle("recap-zoomed");
+   if(zoomed){const hint=shell.querySelector(".recap-zoom-hint");hint.classList.remove("show");void hint.offsetWidth;hint.classList.add("show")}
+   return;
+  }
   if(!button)return;
   const action=button.dataset.recap;
   if((action==="home"&&!firstView)||(action==="done"&&firstView&&index===cards.length)){exit();return}

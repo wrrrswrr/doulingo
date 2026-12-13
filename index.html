@@ -1564,6 +1564,13 @@ const R={
    }
    const stats={count:strokes.length,clears,seconds,coverage:cells.size/64,pathLength:length,
     span:points.length?Math.max(maxX-minX,maxY-minY):0,central:points.length?central/points.length:0};
+   stats.shape=handwritingShape(strokes);
+   if(!stats.shape){
+    stats.recognized=recognizedHanzi(strokes);
+    if(handwritingProfanity.has(stats.recognized))stats.shape="profanity";
+    if(stats.recognized)record.recognized=stats.recognized;
+   }
+   record.shape=stats.shape||"writing";
    record.strokes=stats.count;
    record.totalStrokes=(record.totalStrokes||0)+total;
    record.writingSeconds=seconds;
@@ -1579,6 +1586,7 @@ const R={
    return {fb:record.answer,extra:"本字書寫認證：已通過"};
   }};
   const bind=()=>{
+   loadHanziLookup();
    const canvas=$("love-canvas"),ctx=canvas.getContext("2d");
    const ink=getComputedStyle(canvas).color;
    ctx.scale(2,2);ctx.lineWidth=6;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=ink;ctx.fillStyle=ink;
