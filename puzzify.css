@@ -1,0 +1,51 @@
+.phone-shell .puzzify-lesson .wrap{overflow:hidden}
+.recap-shell{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;background:var(--recap-base);color:var(--recap-ink);touch-action:pan-y}
+.recap-card{width:100%;height:100%;position:relative}
+.recap-frame{width:100%;height:100%;object-fit:contain;display:block}
+.recap-playing .recap-card{touch-action:none;cursor:pointer}
+.recap-header{
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:42px;
+ padding:3px 11px;color:var(--recap-ink);font-size:13px;font-weight:900;line-height:1;letter-spacing:.04em;
+}
+.recap-playing .recap-header{position:absolute;z-index:2;left:0;top:10px;right:0}
+.recap-header button{
+ width:35px;height:35px;display:grid;place-items:center;padding:0;
+ background:color-mix(in srgb,var(--recap-base) 74%,transparent);border:1px solid currentColor;border-radius:50%;
+ color:inherit;font-size:19px;line-height:1
+}
+.recap-header button[data-recap=play]{font-size:15px}
+.recap-header button[data-recap=done]{width:auto;justify-self:start;padding:0 12px;border-radius:999px;font-size:13px}
+.recap-transport{justify-self:end;display:flex;gap:5px}
+.recap-bar{position:absolute;z-index:2;left:11px;right:11px;top:6px;display:flex;gap:3px}
+.recap-bar i{height:3px;flex:1;border-radius:99px;background:color-mix(in srgb,var(--recap-ink) 27%,transparent);overflow:hidden}
+.recap-bar .filled,.recap-bar .current::before{background:var(--recap-ink)}
+.recap-bar .current::before{content:"";display:block;height:100%;transform-origin:left;transform:scaleX(var(--recap-progress,0))}
+.recap-summary{
+ display:grid;grid-template-rows:44px minmax(0,1fr) auto;
+ background:radial-gradient(ellipse at 50% 34%,#3a2b4f,var(--recap-base) 70%);
+}
+.recap-summary .recap-card{min-height:0;min-width:0}
+.recap-summary .recap-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.recap-dock{padding:9px 11px 7px}
+.recap-tools{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:8px}
+.recap-tools button{
+ border:1px solid #fff3e384;border-radius:11px;background:#2c233f;color:var(--recap-ink);
+ min-height:43px;padding:5px 7px;font-size:clamp(12px,4.3cqw,16px);font-weight:900;
+}
+.recap-tools .recap-primary{background:var(--recap-accent);border-color:var(--recap-accent);color:#27223a}
+.recap-tools button:disabled{opacity:.68;cursor:wait}
+.recap-status{margin:5px 0 0;font-size:12px;text-align:center}
+.recap-status a{font-weight:900;text-underline-offset:3px}
+.recap-links{display:flex;justify-content:center;gap:7px 13px;align-items:center;margin:6px 0 0;font-size:clamp(10px,3.3cqw,13px);color:#e6d6f4}
+.recap-links a{padding:4px 1px;text-underline-offset:3px}
+.puzzify-return{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;margin:12px auto;padding:12px 15px;border-radius:16px;border:1px solid #ab85dd;background:#2b1944;color:#fdeaff;text-align:left;font-size:15px;font-weight:900}
+.puzzify-return span{opacity:.9;font-size:13px}
+.puzzify-retired{display:block;position:relative}
+.puzzify-testing :is(.main,.bnav){display:none}
+.puzzify-tests{height:100%;overflow:auto;padding:18px clamp(12px,4cqw,24px);background:#241b36;color:#fff5e6}
+.puzzify-tests header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
+.puzzify-tests h1{margin:0;color:inherit;font-size:clamp(18px,6cqw,26px)}
+.puzzify-tests a{display:grid;min-height:39px;place-items:center;white-space:nowrap;color:#e4ff78;font-size:13px;text-underline-offset:4px}
+.puzzify-test-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.puzzify-test-grid button{min-height:44px;padding:5px 7px;border:1px solid #786b88;border-radius:10px;background:#332746;color:inherit;font-size:clamp(12px,3.8cqw,16px);font-weight:800}
+.puzzify-test-grid button:hover{background:#423658}

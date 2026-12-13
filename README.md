@@ -29,11 +29,12 @@
     <meta property="og:image" content="https://你的帳號.github.io/doulingo/og.png">
 
 ## 檔案
-- `index.html`：整個遊戲（Puzz、題目、音效都在裡面）
+- `index.html`：遊戲入口。各單元、Puzzify、會員頁與設定另有對應的 JavaScript、CSS 和 `assets/` 素材。部署時需保留整個目錄結構。
 - `favicon.svg`、`apple-touch-icon.png`、`icon-192.png`、`icon-512.png`：網頁小圖示，手機「加入主畫面」會用到
 - `og.png`：分享預覽圖
 - `manifest.webmanifest`：讓手機可以加到主畫面像 app 一樣開
 
 ## 備註
-- 玩家進度存在各自瀏覽器的 localStorage，換手機或清快取就會重來
+- 玩家進度、設定和年度回顧存在各自瀏覽器的 `localStorage`。更換裝置、瀏覽器或網站網址會使用不同的存檔。
+- 年度回顧可下載 1080 × 1920 PNG。影片依瀏覽器支援輸出 MP4 或 WebM。聖誕寶箱的 YouTube 播放器需要連線；也可以關閉播放器並繼續領取收藏品。
 - 字型從 Google Fonts 載入，需要網路

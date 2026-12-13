@@ -1,0 +1,47 @@
+.side-page{padding-bottom:26px!important}
+.side-hero{display:flex;align-items:center;gap:14px;margin:7px 0 18px;padding:16px 14px;border-radius:18px;background:var(--side-color);color:#fff}
+.side-hero>.ic{width:48px;height:48px}
+.side-hero h1,.side-hero p{margin:0;color:inherit}
+.side-hero h1{font-size:24px;line-height:1.2;margin-bottom:4px}
+.side-hero p{font-size:14px}
+.side-explain{height:42px;width:42px;flex:none;margin-left:auto;padding:0;border:1px solid #fff;border-radius:50%;background:transparent;color:#fff}
+.side-rank{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.side-rank-row button{display:grid;grid-template-columns:22px 36px minmax(0,1fr) auto;align-items:center;width:100%;gap:8px;min-height:50px;border:0;border-radius:12px;padding:7px 8px;background:var(--soft);text-align:left;font-size:14px}
+.side-rank-row button:hover{filter:brightness(1.08)}
+.side-rank-you button{border:2px solid var(--selb);background:var(--sel)}
+.side-zone{margin:10px 0 2px;font-size:13px;color:var(--mute);font-weight:900}
+.side-place{font-variant-numeric:tabular-nums;color:var(--mute);text-align:center}
+.side-avatar{display:grid;place-items:center;width:36px;height:36px;background:var(--npc);color:#fff;border-radius:50%;font-size:12px}
+.side-player{overflow-wrap:anywhere;line-height:1.35}
+.side-rank-row b{font-size:12px;color:var(--mute);white-space:nowrap}
+.side-note{font-size:13px;color:var(--mute);margin:12px 0}
+.side-task{padding:13px 0;gap:9px;align-items:center}
+.side-task .art{width:38px;flex:none}
+.side-task .txt p{margin:2px 0 6px;font-size:13px;color:var(--mute);line-height:1.3}
+.side-task .txt h3{font-size:16px;line-height:1.26}
+.side-claim{min-height:38px;min-width:58px;padding:5px 6px;font-size:12px}
+.side-odd{display:grid;gap:5px}
+.side-odd button{display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px;font-size:14px}
+.side-odd b{white-space:nowrap;color:var(--mute);font-size:12px}
+.side-shop-title{color:#fff;margin:0}
+.side-catalog-nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 19px}
+.side-catalog-nav button{min-height:39px;border:1px solid var(--line);border-radius:999px;background:var(--soft);padding:5px 10px;font-size:13px;font-weight:900}
+.side-catalog-section{scroll-margin-top:72px;margin-bottom:22px}
+.side-catalog-section h2{border-inline-start:5px solid var(--section-ink);padding-inline-start:10px;margin:4px 0 8px;font-size:20px}
+.side-catalog-section .item{gap:8px;padding:8px 0}
+.side-catalog-section .item .art{background:color-mix(in srgb,var(--section-ink) 20%,var(--bg));border-radius:12px;padding:8px;width:45px}
+.side-catalog-section .item .txt h3{line-height:1.32;font-size:15px}
+.side-catalog-section .item .txt p{font-size:13px;line-height:1.4}
+.side-catalog-section .price{font-size:13px;min-height:40px;padding:4px 8px;white-space:nowrap}
+.side-catalog-section .price .ic{width:16px;height:16px}
+.side-collect-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.side-collect-grid button{width:100%;margin:0;white-space:normal;min-width:0;padding:7px 9px;font-size:13px;line-height:1.5}
+.profile-records{margin:16px 0 24px;border:1px solid var(--line);border-radius:15px;padding-inline:12px}
+.profile-records>div{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:8px;min-height:45px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.profile-records>div:last-child{border:0}.profile-records dt{color:var(--mute)}.profile-records dd{margin:0}
+.profile-records button,.profile-name-edit{background:none;border:0;color:var(--selfg);padding:0;text-align:left;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.profile-name-edit{font-size:13px;min-height:34px}
+.profile-rename input{width:100%;padding:10px;border:2px solid var(--line);border-radius:12px;margin:0 0 12px;font:inherit;background:var(--bg);color:var(--h)}
+.side-store-show{position:fixed;inset:0;z-index:65;background:radial-gradient(circle at 60% 18%,#fbdb9c 0 8%,transparent 8.5%),linear-gradient(148deg,#252044 45%,#56374f 45% 62%,#986b6e 62% 72%,#c48f87 72%);display:grid;place-items:center;color:white;pointer-events:none;text-align:center;padding:20px}
+.side-store-show strong{font-size:clamp(24px,7vw,46px);background:#241828;padding:12px 18px;border-radius:15px}
+.pathdog.side-space{right:-10px}
