@@ -120,7 +120,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
     root.innerHTML='<section class="story-black" aria-label="結局"></section>';
     later(()=>{
       const ending=storyEndings[id];
-      root.innerHTML=`<section class="story-end" aria-label="嚴肅比心"><div class="story-end-content"><div class="story-end-copy"><p>${balancedCopy(ending.lines[0])}</p><p>${balancedCopy(ending.lines[1])}</p></div><div class="story-end-actions" inert><a href="${episodeTwo}" target="_blank" rel="noopener">觀看影片</a><a href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener">追蹤 IG</a><button class="story-primary" type="button" data-story-finish>繼續課程</button></div></div><img src="${path}puzz-heart.png" alt="Puzz 嚴肅比心"></section>`;
+      root.innerHTML=`<section class="story-end" aria-label="嚴肅比心"><div class="story-end-content"><div class="story-end-copy"><p>${balancedCopy(ending.lines[0])}</p><p>${balancedCopy(ending.lines[1])}</p></div><div class="story-end-actions" inert><a href="${episodeTwo}" target="_blank" rel="noopener">觀看影片</a><a href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener">追蹤 IG</a><button class="story-primary" type="button" data-story-finish>繼續課程</button></div></div><img src="${path}puzz-heart.webp" alt="Puzz 嚴肅比心"></section>`;
       const picture=root.querySelector(".story-end img"),actions=root.querySelector(".story-end-actions");
       const showActions=()=>{if(actions.isConnected)actions.inert=false;stopEndingAudio()};
       const reveal=()=>{
@@ -267,7 +267,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
       const image=new Image();
       image.alt="";
       image.className="story-portrait";
-      image.src=path+`puzz-${mood}.png`;
+      image.src=path+`puzz-${mood}.webp`;
       entry=storyPortraitCache[mood]={image,decoded:false};
       entry.ready=image.decode().then(()=>{entry.decoded=true}).catch(()=>{});
     }

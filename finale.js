@@ -1,6 +1,6 @@
 const finaleCollections={
-  potato:{title:"馬鈴薯 ×1",summary:"一顆市值約12元的馬鈴薯",image:"potato.png"},
-  fries:{title:"薯條 ×1",summary:"這顆馬鈴薯已成功轉職",image:"fries.png"},
+  potato:{title:"馬鈴薯 ×1",summary:"一顆市值約12元的馬鈴薯",image:"potato.webp"},
+  fries:{title:"薯條 ×1",summary:"這顆馬鈴薯已成功轉職",image:"fries.webp"},
 };
 
 const finaleAchievements={
@@ -183,7 +183,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
   }
 
   function foodImage(key) {
-    return `<div class="finale-food-slot"><img class="finale-food" src="${path}${key}.png" alt="${key==="potato"?"馬鈴薯":"薯條"}"></div>`;
+    return `<div class="finale-food-slot"><img class="finale-food" src="${path}${key}.webp" alt="${key==="potato"?"馬鈴薯":"薯條"}"></div>`;
   }
   function potato() {
     if(run.potato){potatoResult();return}
@@ -216,7 +216,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     title.textContent="拯救馬鈴薯";
     copy.classList.add("frying");button.disabled=true;effects.sizzle();
     const fries=new Image();
-    fries.src=path+"fries.png";
+    fries.src=path+"fries.webp";
     later(()=>{
       picture.src=fries.src;picture.alt="薯條";title.textContent=finaleCollections.fries.title;
       copy.classList.remove("frying");button.disabled=false;effects.pop();
@@ -226,7 +226,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
   function attack() {
     if(run.attack?.complete){attackResult();return}
     const data=run.attack??={hits:0,presses:0,peak:0,seconds:0,triggered:false,complete:false};
-    show({title:"連續按下 A 鍵擊倒邪惡村民",theme:"finale-system finale-combat",visual:`<div class="finale-villager-arena"><img class="finale-villager" src="${path}villager.png" alt="邪惡村民"><div class="finale-projectiles" aria-hidden="true"></div></div>`,choices:[["A",press]]});
+    show({title:"連續按下 A 鍵擊倒邪惡村民",theme:"finale-system finale-combat",visual:`<div class="finale-villager-arena"><img class="finale-villager" src="${path}villager.webp" alt="邪惡村民"><div class="finale-projectiles" aria-hidden="true"></div></div>`,choices:[["A",press]]});
     const arena=root.querySelector(".finale-projectiles"),villager=root.querySelector(".finale-villager"),button=root.querySelector("[data-finale-action]");
     const savedTime=data.seconds;
     let start=null,letter=0;
@@ -341,7 +341,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     if(result?.declined){decline();return}
     show({title:"課程即將完成",theme:"finale-system",visual:mascot("happy"),lines:["我們正在整理您的學習紀錄"],choices:[["繼續",()=>{}]]});
     root.firstElementChild.inert=true;
-    root.insertAdjacentHTML("beforeend",`<div class="finale-ad" role="dialog" aria-modal="true" aria-labelledby="finale-ad-title"><section class="finale-ad-popup"><button class="finale-ad-x" type="button" aria-label="關閉廣告">×</button><img class="finale-prize-art" src="${path}prize.png" alt=""><div class="finale-ad-body"><h1 id="finale-ad-title">野獸先生選中了您</h1><div class="finale-amount">$1,000,000</div><p><span class="keep-together">過去 24 小時內</span>選出 <strong class="keep-together">100 位幸運玩家</strong></p><p>每人各獲得一百萬美元，您就是其中之一</p><div class="finale-actions"><button type="button" class="finale-main-action" data-finale-action>立即領取 $1,000,000</button><button type="button" data-finale-action>我不喜歡金錢</button></div></div></section></div>`);
+    root.insertAdjacentHTML("beforeend",`<div class="finale-ad" role="dialog" aria-modal="true" aria-labelledby="finale-ad-title"><section class="finale-ad-popup"><button class="finale-ad-x" type="button" aria-label="關閉廣告">×</button><img class="finale-prize-art" src="${path}prize.webp" alt=""><div class="finale-ad-body"><h1 id="finale-ad-title">野獸先生選中了您</h1><div class="finale-amount">$1,000,000</div><p><span class="keep-together">過去 24 小時內</span>選出 <strong class="keep-together">100 位幸運玩家</strong></p><p>每人各獲得一百萬美元，您就是其中之一</p><div class="finale-actions"><button type="button" class="finale-main-action" data-finale-action>立即領取 $1,000,000</button><button type="button" data-finale-action>我不喜歡金錢</button></div></div></section></div>`);
     const panel=root.querySelector(".finale-ad-popup"),close=root.querySelector(".finale-ad-x");
     const steps=[[-12,18],[10,-20],[-8,-27],[13,28]];
     let moves=0;

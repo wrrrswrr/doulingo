@@ -82,7 +82,7 @@
  position:relative;isolation:isolate;min-height:100%;padding:13px 13px 15px;color:#fff;background:#21133f;text-align:center;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;overflow:hidden;
 }
-.rhythm-stage::before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(#241c5bc7,#180e31f1),url("assets/unit-two/rhythm-background.png") center/cover}
+.rhythm-stage::before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(#241c5bc7,#180e31f1),url("assets/unit-two/rhythm-background.webp") center/cover}
 .rhythm-stage::after{content:"";position:absolute;z-index:-1;inset:auto -85% 0;height:44%;background:repeating-linear-gradient(90deg,#c29cf055 0 2px,transparent 2px 70px),repeating-linear-gradient(0deg,#c29cf077 0 2px,transparent 2px 34px);transform:perspective(180px) rotateX(52deg);opacity:.6;animation:rhythm-grid 1.056s linear infinite}
 @keyframes rhythm-grid{to{background-position:0 34px}}
 .rhythm-stage h1{color:inherit;font-size:clamp(20px,6.5cqw,28px);margin:0}

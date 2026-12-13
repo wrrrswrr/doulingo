@@ -3,7 +3,7 @@ body:has(.lesson.galgame:not([hidden])) .toast{visibility:hidden}
 .story-scene,.story-black,.story-end{min-height:100%;position:relative;isolation:isolate;color:#fff}
 .story-scene{
  display:grid;grid-template-rows:auto minmax(78px,1fr) auto;align-items:end;padding:10px 12px clamp(23px,4.8cqh,36px);
- background:#283b50 url("assets/unit-three/background.png") center 46%/cover no-repeat;
+ background:#283b50 url("assets/unit-three/background.webp") center 46%/cover no-repeat;
 }
 .story-scene::before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(#211d3b55,transparent 28%,#15132825 54%,#141126ca)}
 .story-top{align-self:start;display:flex;align-items:center;justify-content:flex-end;width:100%;margin:0 auto;z-index:2;color:#faefff}

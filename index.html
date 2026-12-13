@@ -620,16 +620,16 @@ const UNITS=[{
 const FLAT=[];UNITS.forEach((u,ui)=>u.nodes.forEach((n,ni)=>FLAT.push({...n,ui,ni})));
 /* ---------- 預先載入：每個單元一定會出現的圖片與音檔 ---------- */
 const UNIT_ASSETS=[
- [...unitOneQuestions[1].images.map(file=>"assets/unit-one/"+file),unitOneMedia.grandma,unitOneMedia.family,unitOneMedia.wood],
- ["assets/unit-two/rhythm-background.png","assets/unit-two/rick.mp3",unitOneMedia.wood],
- ["assets/unit-three/background.png",...["neutral","happy","cool","dark","heart"].map(mood=>`assets/unit-three/puzz-${mood}.png`),"assets/unit-three/story.mp3","assets/unit-three/dark.mp3","assets/unit-three/daisuki.mp3"],
- ["potato.png","fries.png","villager.png","prize.png","gangnam.mp3","villager.mp3","hurt-1.mp3","hurt-2.mp3","hurt-3.mp3"].map(file=>"assets/finale/"+file),
+ [...unitOneQuestions[1].images.map(file=>"assets/unit-one/"+file),unitOneMedia.grandma,unitOneMedia.family],
+ ["assets/unit-two/rhythm-background.webp","assets/unit-two/rick.mp3",unitOneMedia.wood],
+ ["assets/unit-three/background.webp",...["neutral","happy","cool","dark","heart"].map(mood=>`assets/unit-three/puzz-${mood}.webp`),"assets/unit-three/story.mp3","assets/unit-three/dark.mp3","assets/unit-three/daisuki.mp3"],
+ ["potato.webp","fries.webp","villager.webp","prize.webp","gangnam.mp3","villager.mp3","hurt-1.mp3","hurt-2.mp3","hurt-3.mp3"].map(file=>"assets/finale/"+file),
 ];
 const warmedAssets=new Map();
 function warmAssets(urls=[]){
  for(const url of urls){
   if(warmedAssets.has(url))continue;
-  if(url.endsWith(".png")){const image=new Image();image.decoding="async";image.src=url;warmedAssets.set(url,image)}
+  if(/\.(png|webp)$/.test(url)){const image=new Image();image.decoding="async";image.src=url;image.decode?.().catch(()=>{});warmedAssets.set(url,image)}
   else{warmedAssets.set(url,true);fetch(url,{priority:"low"}).then(response=>response.ok?response.blob():null).catch(()=>{})}
  }
 }

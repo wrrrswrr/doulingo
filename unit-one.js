@@ -22,12 +22,12 @@ const unitOneQuestions = [
   {
     id: "retirement", t: "normalChoice", k: "圖片選擇", name: "退休生活",
     p: "請選出一位正在積極規劃退休生活的老人",
-    images: ["grandma-knitting.png", "grandpa-dj.png", "grandma-stocks.png", "grave.png"],
+    images: ["grandma-knitting.webp", "grandpa-dj.webp", "grandma-stocks.webp", "grave.webp"],
     options: [
       ["坐在搖椅上編織的祖母", "這位祖母目前具有穩定的退休生活"],
       ["在夜店擔任 DJ 的祖父", "這位祖父正在拓展夜間事業"],
       ["看著股票暴跌的祖母", "這位祖母可能需要延後退休"],
-      ["墳墓", "這位已完成退休生活的所有規劃", "wood"],
+      ["墳墓", "這位已完成退休生活的所有規劃"],
     ],
   },
   {
@@ -46,7 +46,7 @@ const unitOneQuestions = [
     p: "請選擇最適合的答案",
     sentence: ["不幸的是，我的祖父因為", "而失去了他的工作"],
     options: [
-      ["在辦公室大跳", "祖父目前正在尋找新的表演場地"],
+      ["在辦公室大跳", "祖父大跳的時候，主管就在旁邊蹲"],
       ["賣掉了公司的印表機", "相關部門正在確認印表機的下落"],
       ["成為了一名日本偶像", "我們祝福祖父的演藝事業", "idol"],
       ["台股大跌", "我們已將此事列入祖父的財務紀錄"],

@@ -4,7 +4,7 @@
 .settings-group{border:2px solid var(--line);border-radius:15px;overflow:hidden}
 .settings-row{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--line);padding:9px 13px;background:var(--bg);color:var(--h);text-align:left;font-size:16px;font-weight:900}
 .settings-row:last-child{border-bottom:0}
-.settings-row span:not(:first-child){font-size:13px;color:var(--mute);font-weight:700}
+.settings-row .settings-note{font-size:13px;color:var(--mute);font-weight:700}
 .settings-row:disabled{color:var(--mute);cursor:default}
 .settings-row:enabled:hover{background:var(--soft)}
 .settings-row input{width:23px;height:23px;accent-color:var(--blue)}

@@ -53,7 +53,8 @@ function balancedCopy(text,{literal=false}={}){
  const value=literal?String(text):systemCopy(text);
  return copyChunks(value).map(chunk=>{
   const html=escapeGameCopy(chunk);
-  return chunk.length>1?`<span class="keep-together">${html}</span>`:html;
+  // 用自訂標籤而不是 span，避免被「某元素裡的 span」這類樣式規則誤套
+  return chunk.length>1?`<copy-chunk class="keep-together">${html}</copy-chunk>`:html;
  }).join("");
 }
 
