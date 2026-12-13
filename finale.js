@@ -12,7 +12,7 @@ const finaleAchievements={
   finaleDeclined:["基本金融素養","拒絕虛構百萬美元廣告"],
 };
 
-function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhythmPlayed,grandmaAnswer,mascot,gem,muted,musicMuted,practice,exit,finish,primeRecap,battleSound,effects,event}) {
+function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhythmPlayed,grandmaAnswer,mascot,gem,muted,musicMuted,practice,exit,finish,primeRecap,battleSound,challengeMusic=()=>{},effects,event}) {
   const path="assets/finale/", reduced=motionReduced();
   const timers=new Set(),sounds=new Set();
   const number=value=>Number(value).toLocaleString("zh-TW");
@@ -74,6 +74,8 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
 
   function show({title,lines=[],choices=[],theme="finale-show",visual="",extra="",small="",back=true,frying=false}) {
     cleanup();
+    // 野獸先生挑戰（椅子、翻倍、馬鈴薯）期間持續播放挑戰 BGM
+    challengeMusic(!!run.started&&run.step<=2);
     const hud=back?`<header class="finale-top"><button type="button" class="finale-exit" aria-label="返回學習路徑">×</button><div class="finale-stage-track" aria-hidden="true"><i style="width:${100*run.step/6}%"></i></div><span class="finale-balance">${gem}${number(balance())}</span></header>`:"";
     const heading=`<h1>${balancedCopy(title)}</h1>${visual}`;
     const feature=theme.startsWith("finale-show")?`<div class="finale-feature">${heading}</div>`:heading;
@@ -417,5 +419,5 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
   if(run.step===0&&!run.started){
     show({title:"綜合能力測驗與財務自由",theme:"finale-system finale-intro",visual:`<div class="finale-intro-art"><i aria-hidden="true">${gem}</i>${dressedPuzz(mascot,"shadow")}<i aria-hidden="true">${gem}</i></div>`,lines:["由於前三個單元未能為本平台帶來足夠的收益","我們決定開始發錢","不要問為什麼經費不足反而要發錢"],choices:[["開始",()=>{run.started=true;save();chair();effects.coin()}]]});
   }else steps[run.step]();
-  return cleanup;
+  return ()=>{cleanup();challengeMusic(false)};
 }

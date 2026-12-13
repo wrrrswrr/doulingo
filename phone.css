@@ -133,8 +133,8 @@ body{display:grid;place-items:center;background:transparent}
 .lesson .quiz-bubble h1{position:relative;margin:0;font-size:clamp(15px,4.85cqw,19px);line-height:1.45;text-wrap:pretty}
 .lesson .quiz-bubble .sent{position:relative;margin:0;font-size:clamp(14px,4.35cqw,18px);line-height:1.65;text-wrap:pretty}
 .quiz-bubble .blank{min-width:4em;font-weight:900;line-height:1.45}
-.lesson #question-body .opts,.lesson #question-body .cards{gap:7px}
-.lesson #question-body .opt{min-height:45px;font-size:clamp(14px,4.55cqw,17px);line-height:1.44;padding:7px 12px;gap:8px;border-radius:12px;border-bottom-width:3px}
+.lesson #question-body .opts,.lesson #question-body .cards{gap:9px}
+.lesson #question-body .opt{min-height:56px;font-size:clamp(14px,4.55cqw,17px);line-height:1.44;padding:12px 13px;gap:9px;border-radius:12px;border-bottom-width:3px}
 .opt b{width:23px;height:23px;font-size:10px;border-radius:6px}
 .lesson .picture-question{display:flex;flex-direction:column;flex:1}
 .lesson .picture-question .cards{flex:1;grid-template-rows:repeat(2,minmax(0,1fr))}
@@ -160,7 +160,7 @@ body{display:grid;place-items:center;background:transparent}
 .listening-tiles .wt[data-drop-edge=after]::after{right:-6px}
 .word-drag-preview{position:absolute;z-index:30;top:0;left:0;pointer-events:none;min-height:37px;padding:5px 8px;border-radius:8px;border-color:var(--selb);background:var(--sel);font:inherit;font-size:clamp(12px,3.65cqw,15px);line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 13px #142e4038}
 .lesson .grandma-question{display:flex;flex-direction:column;flex:1}
-.grandma-question .audio-dialogue{margin:auto 0 clamp(9px,2.1cqh,16px)}
+.grandma-question .audio-dialogue{margin:auto 0 clamp(26px,6cqh,46px)}
 .grandma-question .listening-tiles{margin:0 0 auto}
 .grandma-question .listening-tiles .line{min-height:76px;background:linear-gradient(var(--line),var(--line)) 0 46%/100% 2px no-repeat;margin-bottom:13px}
 .lesson .voice-chip{display:flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:transparent;text-align:left;color:var(--selfg);font-size:15px;font-weight:900}
@@ -177,7 +177,11 @@ body{display:grid;place-items:center;background:transparent}
 .love-pair-note{min-height:2.6em;margin:7px 0 3px;font-size:13px;line-height:1.35}
 .lesson .glyph-card{grid-template-columns:58px 1fr;gap:8px;margin-bottom:10px}
 .glyph-card dl{font-size:clamp(13px,4.3cqw,16px);line-height:1.51}
-.lesson .love-board,.lesson .love-board-actions{width:min(100%,52cqh,230px)}
+.lesson .love-board,.lesson .love-board-actions{width:min(100%,46cqh,340px)}
+/* 手寫題：大標留在上方，其餘內容在剩下的空間置中 */
+.lesson #question-body.write-question{flex:1;display:flex;flex-direction:column}
+.write-question>.glyph-card{margin-top:auto}
+.write-question>.love-board-actions{margin-bottom:auto}
 .lesson .love-board .love-glyph{inset:13%;width:74%;height:74%}
 .love-board-actions{margin-top:5px}
 .love-board-actions .btn{min-height:34px;font-size:12px}
@@ -203,9 +207,10 @@ body{display:grid;place-items:center;background:transparent}
  .side-catalog-section .item .price{justify-self:end}
 }
 .side-catalog-section{scroll-margin-top:8px}
-.side-collect-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.side-collect-grid .collection-button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;gap:6px;padding:9px;border-radius:12px;background:var(--bg);color:var(--h);border:2px solid var(--line);border-bottom-width:3px;overflow-wrap:anywhere;font-size:13px;line-height:1.3}
-.collection-button .collection-art,.sheet .collection-art{display:block;width:min(45px,100%);aspect-ratio:1}
+.side-collect-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.side-collect-grid .collection-button{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:8px 6px;border-radius:12px;background:var(--bg);color:var(--h);border:2px solid var(--line);border-bottom-width:3px;overflow-wrap:anywhere;font-size:12px;line-height:1.25}
+.collection-button .collection-art,.sheet .collection-art{display:block;width:min(48px,100%);aspect-ratio:1;flex:none}
+.side-collect-grid .collection-button .collection-art{width:min(52%,56px)}
 .sheet .collection-art{width:69px;margin:0 auto 9px}
 .collection-art svg{width:100%;height:auto}
 .collection-button small{color:var(--mute);font-size:11px}
@@ -282,6 +287,6 @@ body{display:grid;place-items:center;background:transparent}
 .award-locked{filter:grayscale(.92);opacity:.64}
 @container (max-width:320px){
  .lesson .pcard .normal-picture{height:min(33cqw,17cqh)}
- .lesson .love-board,.lesson .love-board-actions{width:min(100%,45cqh,200px)}
+ .lesson .love-board,.lesson .love-board-actions{width:min(100%,42cqh,260px)}
  .topbar .stat{font-size:12px}
 }

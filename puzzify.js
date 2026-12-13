@@ -1,4 +1,5 @@
 let preparedPuzzifyAudio=null;
+const puzzifyClipURLs=new Map();
 
 function makePuzzifyAudio(winner){
  const audio=new Audio(`assets/puzzify/${puzzifyTrackName(winner)}.mp3`);
@@ -9,29 +10,47 @@ function makePuzzifyAudio(winner){
  return audio;
 }
 
+// 副歌片段（clip-XX.js）只有一兩 MB，整段下載後就能立即播放，不必等完整 mp3 跳到副歌。
+function loadPuzzifyClip(winner){
+ if(!puzzifyClipURLs.has(winner)){
+  puzzifyClipURLs.set(winner,puzzifyExportAudio(winner,new AbortController().signal)
+   .then(bytes=>{const url=URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));puzzifyClipURLs.set(winner,Promise.resolve(url));return url})
+   .catch(()=>{puzzifyClipURLs.delete(winner);return null}));
+ }
+ return puzzifyClipURLs.get(winner);
+}
+
+// 在使用者點擊的當下播放再立刻暫停，App 內建瀏覽器之後才允許這個元素自動出聲。
+function unlockPuzzifyMedia(audio){
+ try{const attempt=audio.play();audio.pause();attempt?.catch(()=>{})}catch{}
+}
+
 function primePuzzifyAudio(winner){
- preparedPuzzifyAudio?.audio.pause();
- const entry={winner,audio:makePuzzifyAudio(winner)};
+ preparedPuzzifyAudio?.full.pause();
+ const entry={winner,full:makePuzzifyAudio(winner),clip:new Audio()};
+ entry.clip.preload="auto";
  preparedPuzzifyAudio=entry;
- entry.audio.muted=true;
- entry.audio.play().then(()=>{
-  if(preparedPuzzifyAudio!==entry)return;
-  entry.audio.pause();
-  entry.audio.currentTime=puzzifyChoruses[winner];
- }).catch(()=>{});
+ unlockPuzzifyMedia(entry.full);
+ unlockPuzzifyMedia(entry.clip);
+ entry.full.currentTime=puzzifyChoruses[winner];
+ void loadPuzzifyClip(winner);
 }
 
 function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,exit,exitLabel="返回首頁"}) {
  const cards=data.cards,person=puzzifyPeople[data.winner],motion=!motionReduced();
  let index=Math.max(0,Math.min(cards.length,position||0));
- const readyAudio=preparedPuzzifyAudio;
+ const readyAudio=preparedPuzzifyAudio?.winner===data.winner?preparedPuzzifyAudio:null;
+ if(preparedPuzzifyAudio&&!readyAudio)preparedPuzzifyAudio.full.pause();
  preparedPuzzifyAudio=null;
- if(readyAudio&&readyAudio.winner!==data.winner)readyAudio.audio.pause();
- const playback=readyAudio?.winner===data.winner?readyAudio.audio:makePuzzifyAudio(data.winner);
- playback.muted=muted;
+ const full=readyAudio?.full||makePuzzifyAudio(data.winner),clip=readyAudio?.clip||new Audio();
+ if(!readyAudio&&!muted)unlockPuzzifyMedia(clip);
  const cue=puzzifyChoruses[data.winner],volume=puzzifyVolumes[data.winner];
- playback.currentTime=cue;
- playback.volume=0;
+ // playback 是目前負責出聲的元素：副歌片段（從 0 秒開始）或完整歌曲（從 cue 開始）
+ let playback=full,clipURL=null,gestureUnlocked=false;
+ full.muted=clip.muted=muted;
+ full.currentTime=cue;
+ full.volume=0;
+ const startOf=audio=>audio===clip?0:cue;
  const abort=new AbortController(),urls=new Set();
  const canvas=document.createElement("canvas");
  canvas.width=1080;canvas.height=1920;
@@ -53,7 +72,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
  function fadeMusic(){
   cancelAnimationFrame(fadeFrame);
   if(fadeComplete||playback.paused||abort.signal.aborted)return;
-  const fraction=Math.max(0,Math.min(1,(playback.currentTime-cue)/puzzifyMusicFade));
+  const fraction=Math.max(0,Math.min(1,(playback.currentTime-startOf(playback))/puzzifyMusicFade));
   playback.volume=fraction*volume;
   fadeComplete=fraction===1;
   if(!fadeComplete)fadeFrame=requestAnimationFrame(fadeMusic);
@@ -69,6 +88,39 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
    pausedByBrowser=true;
    updateButton();
   });
+ }
+
+ function useClip(url){
+  if(abort.signal.aborted||!url||clipURL)return;
+  if(!full.paused&&full.currentTime>cue+.3)return;
+  clipURL=url;
+  full.pause();
+  clip.loop=false;clip.muted=muted;clip.volume=0;clip.src=url;
+  playback=clip;fadeComplete=false;
+  clip.addEventListener("loadedmetadata",()=>{
+   if(playback===clip&&Number.isFinite(clip.duration))full.currentTime=cue+clip.duration;
+  },{once:true});
+  if(playing)beginMusic();
+ }
+ clip.addEventListener("ended",()=>{
+  if(playback!==clip||abort.signal.aborted)return;
+  playback=full;fadeComplete=true;full.volume=volume;
+  full.play().catch(()=>{
+   if(abort.signal.aborted||playback!==full)return;
+   playback=clip;clip.loop=true;clip.currentTime=0;clip.volume=volume;
+   clip.play().catch(()=>{});
+  });
+ });
+ if(!muted)void loadPuzzifyClip(data.winner).then(useClip);
+
+ // 瀏覽器擋下自動播放時，使用者點任何地方就補播
+ function resumeOnGesture(){
+  if(muted||abort.signal.aborted)return;
+  if(!gestureUnlocked){
+   gestureUnlocked=true;
+   for(const audio of [full,clip])if(audio!==playback&&audio.paused)unlockPuzzifyMedia(audio);
+  }
+  if(playing&&playback.paused&&!document.hidden)beginMusic();
  }
 
  function download(blob,name){
@@ -90,18 +142,71 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   }
  }
 
+ // 手機優先用系統分享選單（可選「儲存影像／儲存影片」存進相簿）；
+ // App 內建瀏覽器（IG、FB、LINE、Threads…）的下載連結通常沒有作用，改為提示或長按儲存。
+ const inAppBrowser=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Threads|Barcelona|MicroMessenger|KAKAOTALK|TikTok|musical_ly|BytedanceWebview|Twitter|Snapchat|Pinterest|DcardApp/i.test(navigator.userAgent);
+ const touchDevice=matchMedia("(pointer:coarse)").matches;
+ const canShareFile=file=>{try{return touchDevice&&!!navigator.canShare?.({files:[file]})}catch{return false}};
+ const shareFile=file=>navigator.share({files:[file]});
+
+ function offerShare(file,label){
+  status("");
+  const node=root.querySelector(".recap-status");
+  if(!node)return;
+  const button=document.createElement("button");
+  button.type="button";button.className="recap-share";button.textContent=`儲存${label}`;
+  button.onclick=()=>shareFile(file).then(()=>status(`已開啟分享選單，選「儲存」即可存進相簿`)).catch(error=>{if(error.name!=="AbortError")status(`無法開啟分享選單，${inAppBrowser?"請改用手機瀏覽器開啟本頁":"請再試一次"}`)});
+  node.replaceChildren(`${label}已準備好 `,button);
+ }
+
+ function showLongPressSave(url){
+  root.querySelector(".recap-save-sheet")?.remove();
+  const sheet=document.createElement("div");
+  sheet.className="recap-save-sheet";
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label","儲存人格圖");
+  sheet.innerHTML=`<img src="${url}" alt="年度人格圖"><p>長按圖片即可儲存到相簿</p><button type="button">關閉</button>`;
+  sheet.querySelector("button").onclick=()=>sheet.remove();
+  root.firstElementChild.append(sheet);
+ }
+
+ async function deliver(blob,name,label,{immediate=false}={}){
+  const file=new File([blob],name,{type:blob.type});
+  if(canShareFile(file)){
+   if(immediate){
+    try{await shareFile(file);status(`已開啟分享選單，選「儲存」即可存進相簿`);return}
+    catch{}
+   }
+   offerShare(file,label);
+   return;
+  }
+  if(inAppBrowser){
+   if(blob.type.startsWith("image/")){
+    const url=URL.createObjectURL(blob);urls.add(url);
+    showLongPressSave(url);
+    status("App 內建瀏覽器無法直接下載，請長按圖片儲存");
+   }else status("這個 App 的內建瀏覽器無法下載影片，請點右上角「⋯」選「在瀏覽器中開啟」後再下載");
+   return;
+  }
+  const url=download(blob,name);
+  if(blob.type.startsWith("image/"))status("PNG 已準備好",url);
+  else status(`影片已下載（${name.split(".").pop().toUpperCase()}）`);
+ }
+
  async function saveImage(){
   try{
    await fontsReady;
    const blob=await puzzifyBlob(puzzifyCanvas(null,data));
    if(abort.signal.aborted)return;
-   const url=download(blob,"Puzzify-2026-年度人格-9x16.png");
-   status("PNG 已準備好",url);
+   await deliver(blob,"Puzzify-2026-年度人格-9x16.png","人格圖",{immediate:true});
   }catch{status("目前無法建立回顧圖片")}
  }
 
  async function saveVideo(button){
   if(recording)return;
+  if(inAppBrowser&&!canShareFile(new File([""],"probe.mp4",{type:"video/mp4"}))){
+   status("這個 App 的內建瀏覽器無法下載影片，請點右上角「⋯」選「在瀏覽器中開啟」後再下載");
+   return;
+  }
   recording=true;button.disabled=true;
   button.textContent="讀取配樂…";
   try{
@@ -111,8 +216,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
    });
    if(abort.signal.aborted)return;
    const extension=blob.type==="video/mp4"?"mp4":"webm";
-   download(blob,`Puzzify-2026-年度回顧.${extension}`);
-   status(`影片已下載（${extension.toUpperCase()}）`);
+   await deliver(blob,`Puzzify-2026-年度回顧.${extension}`,"影片");
   }catch(error){if(error.name!=="AbortError")status(error.message)}
   finally{recording=false;button.disabled=false;button.textContent="下載影片"}
  }
@@ -161,6 +265,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
  }
  function activate(event){
   const button=event.target.closest("[data-recap]");
+  if(button?.dataset.recap!=="play")resumeOnGesture();
   if(!button)return;
   const action=button.dataset.recap;
   if((action==="home"&&!firstView)||(action==="done"&&firstView&&index===cards.length)){exit();return}
@@ -171,7 +276,12 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
    updateButton();
   }
   if(action==="replay"&&!firstView&&!recording){
-   playback.volume=0;playback.currentTime=cue;fadeComplete=false;
+   fadeComplete=false;full.pause();clip.pause();
+   if(clipURL){
+    playback=clip;clip.loop=false;clip.currentTime=0;
+    if(Number.isFinite(clip.duration))full.currentTime=cue+clip.duration;
+   }else{playback=full;full.currentTime=cue}
+   playback.volume=0;
    playing=true;index=0;render();beginMusic();
   }
   if(action==="save")void saveImage();
@@ -186,6 +296,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   if(index<cards.length&&event.target.closest(".recap-card"))touch={x:event.clientX,y:event.clientY};
  }
  function pointerUp(event){
+  resumeOnGesture();
   if(!touch)return;
   const {x,y}=touch;touch=null;
   const dx=event.clientX-x,dy=event.clientY-y;
@@ -212,7 +323,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   paint(index,elapsed/1000,motion,true);
  });
  return ()=>{
-  playback.pause();abort.abort();cancelAnimationFrame(clock);cancelAnimationFrame(fadeFrame);
+  full.pause();clip.pause();abort.abort();cancelAnimationFrame(clock);cancelAnimationFrame(fadeFrame);
   root.removeEventListener("click",activate);
   root.removeEventListener("pointerdown",pointerDown);
   root.removeEventListener("pointerup",pointerUp);

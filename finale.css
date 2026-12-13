@@ -44,11 +44,11 @@
 .finale-show .finale-main-action{color:#fff}
 .finale-food,.finale-prize-art{display:block;width:min(100%,230px);height:min(31cqh,195px);margin:0 auto;object-fit:contain}
 .finale-food{background:transparent}
-.finale-food-slot{width:min(54cqw,158px);height:min(22cqh,132px);display:grid;place-items:center}
+.finale-food-slot{width:min(76cqw,240px);height:min(30cqh,200px);display:grid;place-items:center}
 .finale-food-slot .finale-food{width:100%;height:100%}
 .finale-food-scene .finale-copy.frying p:nth-child(n+3){visibility:hidden}
 .finale-actions button:disabled{opacity:.55;cursor:default}
-.sheet .finale-food{width:min(100%,160px);height:min(24cqh,140px)}
+.sheet .finale-food{width:min(100%,230px);height:min(32cqh,200px)}
 .finale-intro .finale-inner{width:100%;max-width:348px;align-self:center}
 .finale-intro h1{margin:0 auto 16px;max-width:9em;line-height:1.2}
 .finale-intro-art{

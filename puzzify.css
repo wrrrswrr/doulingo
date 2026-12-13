@@ -36,6 +36,11 @@
 .recap-tools button:disabled{opacity:.68;cursor:wait}
 .recap-status{margin:5px 0 0;font-size:12px;text-align:center}
 .recap-status a{font-weight:900;text-underline-offset:3px}
+.recap-share{margin-left:4px;min-height:34px;padding:4px 13px;border:0;border-radius:999px;background:var(--recap-accent);color:#27223a;font-size:13px;font-weight:900}
+.recap-save-sheet{position:absolute;z-index:5;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:9px;padding:16px 16px 18px;background:#140f1ff2;color:#fff5e6;text-align:center}
+.recap-save-sheet img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;-webkit-touch-callout:default;user-select:auto}
+.recap-save-sheet p{margin:0;font-size:14px;font-weight:900}
+.recap-save-sheet button{min-height:40px;min-width:120px;border:1px solid #fff3e384;border-radius:11px;background:#2c233f;color:inherit;font-weight:900}
 .recap-links{display:flex;justify-content:center;gap:7px 13px;align-items:center;margin:6px 0 0;font-size:clamp(10px,3.3cqw,13px);color:#e6d6f4}
 .recap-links a{padding:4px 1px;text-underline-offset:3px}
 .puzzify-return{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;margin:12px auto;padding:12px 15px;border-radius:16px;border:1px solid #ab85dd;background:#2b1944;color:#fdeaff;text-align:left;font-size:15px;font-weight:900}
