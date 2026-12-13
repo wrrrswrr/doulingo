@@ -614,7 +614,7 @@ const UNITS=[{
  c:"#ce82ff",d:"#a568cc",n:"第 3 單元",t:"進階人際關係",g:"本單元將繼續進行進階人際關係訓練",
  nodes:storyScenes.map(scene=>({k:"l",name:scene.title,story:true}))
 },{
- c:"#ff9600",d:"#e37d00",n:"期末測驗",t:"綜合能力測驗與財務自由",g:"完成綜合能力測驗即可查看測驗結果",
+ c:"#ff9600",d:"#e37d00",n:"期末測驗",t:"綜合能力測驗與財富自由",g:"完成綜合能力測驗即可查看測驗結果",
  nodes:[{k:"l",name:"期末大魔王",finale:true}]
 }];
 const FLAT=[];UNITS.forEach((u,ui)=>u.nodes.forEach((n,ni)=>FLAT.push({...n,ui,ni})));
@@ -931,12 +931,19 @@ function startChestNode(i){
  app.scrollTop=0;
  $("quit-chest").onclick=closeLesson;
  $("open-chest").onclick=()=>openChest(i);
+ app.querySelector(".chest-stage .chest-light").onclick=()=>openChest(i);
+ // 進寶箱畫面時就先決定獎勵（opened:false 代表還沒打開）
+ if(!S.chest){S.chest={reward:Math.random()<.5?"christmas":"love",claimed:false,opened:false};save()}
+ // 聖誕節：等玩家親手點寶箱（點到的是透明的 YouTube 播放器），影片才能有聲播放
+ if(S.chest.opened===false&&S.chest.reward==="christmas"&&!S.musicOff){armChristmasClip(i);return}
  openChest(i);
 }
 function openChest(i){
  if(S.chest?.claimed){showChestReward(S.chest.reward);return}
- if(S.chest){showChestReward(S.chest.reward,i);return}
- S.chest={reward:Math.random()<.5?"christmas":"love",claimed:false};
+ if(S.chest&&S.chest.opened!==false){showChestReward(S.chest.reward,i);return}
+ $("christmas-arm")?.remove();
+ S.chest??={reward:Math.random()<.5?"christmas":"love",claimed:false};
+ S.chest.opened=true;
  save();
  openPop=null;
  SFX.coin();
@@ -988,6 +995,58 @@ function prepareYouTube(){
   const script=document.createElement("script");
   script.src="https://www.youtube.com/iframe_api";
   document.head.append(script);
+ });
+}
+/* 聖誕節影片有聲播放：手機瀏覽器只允許「使用者親手點到 YouTube 播放器」時有聲播放。
+   所以先在背景載好透明的播放器，疊在寶箱和「打開寶箱」按鈕上；玩家點寶箱就是按下播放鍵，
+   偵測到開始播放才把播放器顯示出來。播放器還沒載好就點的話，點擊會落到底下的按鈕，走原本的流程 */
+function armChristmasClip(index){
+ prepareYouTube();
+ $("christmas-arm")?.remove();
+ const L=$("L"),section=document.createElement("section");
+ const origin=/^https?:$/.test(location.protocol)?`&amp;origin=${encodeURIComponent(location.origin)}`:"";
+ section.id="christmas-arm";section.className="video-surprise armed";
+ section.setAttribute("role","dialog");section.setAttribute("aria-label","聖誕寶箱");
+ section.innerHTML=`<button class="x" id="skip-christmas" aria-label="關閉影片">${I.x}</button><div class="christmas-screen"><div class="christmas-frame"><iframe id="christmas-video" title="All I Want For Christmas Is You" src="https://www.youtube.com/embed/yXQViqx6GMY?start=49&amp;end=61&amp;enablejsapi=1&amp;playsinline=1&amp;rel=0${origin}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe></div><h2>All I Want For Christmas Is You</h2><a href="https://www.youtube.com/watch?v=yXQViqx6GMY&amp;t=49s" target="_blank" rel="noopener">在 YouTube 播放</a></div>`;
+ L.append(section);
+ const frame=section.querySelector(".christmas-frame"),iframe=section.querySelector("iframe");
+ let revealed=false;
+ // 透明播放器對準寶箱到按鈕的範圍；放大 1.6 倍，讓點到的是影片中央，不會點到標題或 YouTube 標誌
+ const place=()=>{
+  if(revealed||!section.isConnected)return;
+  const chest=app.querySelector(".chest-stage .chest-light")?.getBoundingClientRect(),button=$("open-chest")?.getBoundingClientRect(),base=L.getBoundingClientRect();
+  if(!chest||!button)return;
+  const left=Math.min(chest.left,button.left)-base.left,top=chest.top-base.top+L.scrollTop;
+  const w=Math.max(chest.right,button.right)-base.left-left,h=button.bottom-chest.top;
+  Object.assign(frame.style,{left:left+"px",top:top+"px",width:w+"px",height:h+"px"});
+  const vw=Math.max(w,h*16/9)*1.6,vh=vw*9/16;
+  Object.assign(iframe.style,{width:vw+"px",height:vh+"px",left:(w-vw)/2+"px",top:(h-vh)/2+"px"});
+ };
+ const observer=new ResizeObserver(place);observer.observe(L);
+ const settle=setTimeout(place,750);
+ place();
+ const cleanup=()=>{observer.disconnect();clearTimeout(settle);section.remove()};
+ LS.cl.push(cleanup);
+ const finish=()=>{if(!section.isConnected)return;cleanup();showChestReward("christmas",index)};
+ const reveal=()=>{
+  if(revealed||!section.isConnected)return;
+  revealed=true;
+  S.chest.opened=true;save();openPop=null;
+  section.classList.remove("armed");
+  frame.removeAttribute("style");iframe.removeAttribute("style");iframe.removeAttribute("tabindex");
+  $("skip-christmas").onclick=finish;
+  $("skip-christmas").focus({preventScroll:true});
+ };
+ youtubeApi.then(()=>{
+  if(!iframe.isConnected)return;
+  new YT.Player(iframe,{events:{
+   // YouTube 會把靜音狀態記在裝置上，載好時先取消靜音
+   onReady:e=>{e.target.unMute();e.target.setVolume(45)},
+   onStateChange:e=>{
+    if(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.BUFFERING)reveal();
+    if(e.data===YT.PlayerState.ENDED&&revealed)finish();
+   },
+  }});
  });
 }
 function showChristmasClip(index){
@@ -1151,7 +1210,7 @@ function shop(){
 function buy(it){
  if(!it||!inStock(it,sideFlags(S)))return;
  if(it.id==="fakeBackdrop"&&S.bag?.fakeBackdrop){showBackdropItem();return}
- if(S.gems<it.p){SFX.sad();modal(`<h2>您的寶石不足</h2><p>${it.id==="freeFinance"?"您目前缺乏足夠的財務自由購買財務自由":`還差 ${(it.p-S.gems).toLocaleString("zh-TW")} 顆寶石`}</p><div class="btns"><a class="btn w" href="#super" data-close>前往課金頁</a><button class="btn ghost w" data-close>關閉</button></div>`);return}
+ if(S.gems<it.p){SFX.sad();modal(`<h2>您的寶石不足</h2><p>${it.id==="freeFinance"?"您目前缺乏足夠的財富自由購買財富自由":`還差 ${(it.p-S.gems).toLocaleString("zh-TW")} 顆寶石`}</p><div class="btns"><a class="btn w" href="#super" data-close>前往課金頁</a><button class="btn ghost w" data-close>關閉</button></div>`);return}
  const previous=S.bag?.[it.id]||0;
  S.gems-=it.p;S.bag??={};
  if(it.id!=="loss")S.bag[it.id]=previous+1;

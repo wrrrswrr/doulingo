@@ -72,6 +72,11 @@
 }
 .video-surprise::before{content:"";position:absolute;inset:-13% -36%;z-index:-1;background:repeating-conic-gradient(from 10deg at 50% 50%,#1d493b 0 7deg,transparent 7deg 21deg)}
 .video-surprise .x{position:absolute;top:10px;right:11px;color:#fcf0ce;border:1px solid #ecdb9b5c;border-radius:50%;background:#142c29}
+/* 待命中：整個畫面透明、點不到，只有疊在寶箱上的透明播放器能接收點擊 */
+.video-surprise.armed{display:block;padding:0;background:none;pointer-events:none}
+.video-surprise.armed::before,.video-surprise.armed .x,.video-surprise.armed h2,.video-surprise.armed a{display:none}
+.video-surprise.armed .christmas-frame{position:absolute;opacity:0;pointer-events:auto;overflow:hidden;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
+.video-surprise.armed .christmas-frame iframe{position:absolute;max-width:none;aspect-ratio:auto;border-radius:0}
 .christmas-screen{width:min(100%,410px);text-align:center}
 .christmas-frame{padding:7px;border:2px solid #ffdb7c;border-radius:13px;background:#a63848;box-shadow:0 6px #722637,0 20px 40px #0008}
 .christmas-frame iframe{display:block;aspect-ratio:16/9;width:100%;height:auto;border:0;border-radius:5px;background:#0e1411}
