@@ -20,6 +20,19 @@ function loadPuzzifyClip(winner){
  return puzzifyClipURLs.get(winner);
 }
 
+// 完整歌曲整首下載到記憶體：伺服器或手機不支援「從檔案中間開始讀」時，
+// 跳到副歌後面會失敗、變成從頭播；記憶體裡的檔案一定可以跳。
+const puzzifySongURLs=new Map();
+function loadPuzzifySong(winner){
+ if(!puzzifySongURLs.has(winner)){
+  puzzifySongURLs.set(winner,fetch(`assets/puzzify/${puzzifyTrackName(winner)}.mp3`)
+   .then(response=>response.ok?response.blob():Promise.reject(new Error(response.statusText)))
+   .then(blob=>URL.createObjectURL(blob))
+   .catch(()=>{puzzifySongURLs.delete(winner);return null}));
+ }
+ return puzzifySongURLs.get(winner);
+}
+
 // 在使用者點擊的當下播放再立刻暫停，App 內建瀏覽器之後才允許這個元素自動出聲。
 function unlockPuzzifyMedia(audio){
  try{const attempt=audio.play();audio.pause();attempt?.catch(()=>{})}catch{}
@@ -33,7 +46,7 @@ function primePuzzifyAudio(winner){
  unlockPuzzifyMedia(entry.full);
  unlockPuzzifyMedia(entry.clip);
  entry.full.currentTime=puzzifyChoruses[winner];
- void loadPuzzifyClip(winner);
+ void loadPuzzifyClip(winner).then(()=>loadPuzzifySong(winner));
 }
 
 function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,exit,exitLabel="返回首頁"}) {
@@ -104,14 +117,32 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
  }
  clip.addEventListener("ended",()=>{
   if(playback!==clip||abort.signal.aborted)return;
+  // 副歌片段播完 → 完整歌曲從副歌結尾接著播，播到最後由 loop 從頭重播。
+  // 完整歌曲改用下載到記憶體的版本，才能確實跳到副歌結尾；
+  // 保險起見先靜音，確認位置正確才出聲。
+  const target=cue+(Number.isFinite(clip.duration)?clip.duration:0);
   playback=full;fadeComplete=true;full.volume=volume;
-  full.play().catch(()=>{
+  loadPuzzifySong(data.winner).then(url=>{
    if(abort.signal.aborted||playback!==full)return;
-   playback=clip;clip.loop=true;clip.currentTime=0;clip.volume=volume;
-   clip.play().catch(()=>{});
+   if(url&&full.src!==url){full.src=url;full.loop=true}
+   full.currentTime=target;
+   if(!playing||document.hidden){full.muted=muted;return}
+   let tries=0;
+   full.muted=true;
+   const settle=()=>{
+    if(abort.signal.aborted||playback!==full)return;
+    if(Math.abs(full.currentTime-target)>1&&tries++<3){full.currentTime=target;return}
+    full.removeEventListener("seeked",settle);full.removeEventListener("playing",settle);
+    full.muted=muted;
+   };
+   full.addEventListener("seeked",settle);full.addEventListener("playing",settle);
+   full.play().catch(()=>{
+    full.removeEventListener("seeked",settle);full.removeEventListener("playing",settle);full.muted=muted;
+    if(!abort.signal.aborted&&playback===full&&full.paused){pausedByBrowser=true;updateButton()}
+   });
   });
  });
- if(!muted)void loadPuzzifyClip(data.winner).then(useClip);
+ if(!muted)void loadPuzzifyClip(data.winner).then(url=>{useClip(url);void loadPuzzifySong(data.winner)});
 
  // 瀏覽器擋下自動播放時，使用者點任何地方就補播
  function resumeOnGesture(){
@@ -142,11 +173,11 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   }
  }
 
- // 手機優先用系統分享選單（可選「儲存影像／儲存影片」存進相簿）；
  // App 內建瀏覽器（IG、FB、LINE、Threads…）不能下載也不能長按儲存，
  // 改成帶著存檔跳到手機瀏覽器，在那邊下載。
  const inAppBrowser=saveTransfer.inApp;
  const touchDevice=matchMedia("(pointer:coarse)").matches;
+ const isIPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  const canShareFile=file=>{try{return touchDevice&&!!navigator.canShare?.({files:[file]})}catch{return false}};
  const shareFile=file=>navigator.share({files:[file]});
  let transfer=null;
@@ -175,7 +206,9 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
 
  async function deliver(blob,name,label,{immediate=false}={}){
   const file=new File([blob],name,{type:blob.type});
-  if(canShareFile(file)){
+  // iPhone 下載會進「檔案」不會進相簿，所以用分享選單（選「儲存影片／儲存影像」）；
+  // Android 直接下載就會出現在相簿；App 內建瀏覽器無法下載，能分享就分享
+  if((isIPhone||inAppBrowser)&&canShareFile(file)){
    if(immediate){
     try{await shareFile(file);status(`已開啟分享選單，選「儲存」即可存進相簿`);return}
     catch{}

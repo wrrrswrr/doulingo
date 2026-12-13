@@ -321,7 +321,140 @@ function puzzifyExportAudio(winner,signal){
  });
 }
 
+// 影片時間軸：每張卡片的起點（秒）、結尾卡片與總長度
+function puzzifyVideoTimeline(data){
+ const outroStart=27.5,length=outroStart+3.5;
+ const weights=data.cards.map(card=>card.kind==="person"?1.4:card.kind==="cover"?1.12:1);
+ const scale=outroStart/weights.reduce((sum,w)=>sum+w,0);
+ const entries=[0];
+ weights.slice(0,-1).forEach(weight=>entries.push(entries.at(-1)+weight*scale));
+ entries.push(outroStart);
+ return {length,entries,videoData:{...data,cards:[...data.cards,{kind:"outro"}]}};
+}
+
+async function puzzifyClipBytes(winner,signal){
+ // 回顧播放時已經下載過副歌片段的話，直接沿用
+ if(typeof puzzifyClipURLs!=="undefined"&&puzzifyClipURLs.has(winner)){
+  const url=await puzzifyClipURLs.get(winner);
+  if(url){try{return await (await fetch(url)).arrayBuffer()}catch{}}
+ }
+ return puzzifyExportAudio(winner,signal);
+}
+
+function puzzifyLoadMuxer(){
+ if(window.Mp4Muxer)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="vendor/mp4-muxer.js";
+  script.onload=()=>window.Mp4Muxer?resolve():reject(new Error("無法載入影片元件"));
+  script.onerror=()=>reject(new Error("無法載入影片元件"));
+  document.head.append(script);
+ });
+}
+
+async function puzzifyCodecConfigs(sampleRate,channels){
+ if(typeof VideoEncoder==="undefined"||typeof AudioEncoder==="undefined"||typeof VideoFrame==="undefined"||typeof AudioData==="undefined")return null;
+ let video=null,audio=null;
+ for(const codec of ["avc1.640028","avc1.4d0028","avc1.42002a"]){
+  const config={codec,width:1080,height:1920,bitrate:4500000,framerate:24,avc:{format:"avc"}};
+  try{if((await VideoEncoder.isConfigSupported(config)).supported){video=config;break}}catch{}
+ }
+ const audioConfig={codec:"mp4a.40.2",sampleRate,numberOfChannels:channels,bitrate:160000};
+ try{if((await AudioEncoder.isConfigSupported(audioConfig)).supported)audio=audioConfig}catch{}
+ return video&&audio?{video,audio}:null;
+}
+
+// 用 WebCodecs 逐格編碼成一般 MP4：時間長度寫在檔頭，相簿的進度條才會正確；
+// 而且不必即時錄製，比實際長度快得多。
+async function makePuzzifyVideoEncoded(data,signal,progress,bytes){
+ const abortError=()=>new DOMException("取消匯出","AbortError");
+ const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(!OfflineContext)return null;
+ const decoded=await new OfflineContext(2,1,44100).decodeAudioData(bytes.slice(0));
+ const sampleRate=decoded.sampleRate,channels=Math.min(2,decoded.numberOfChannels);
+ const configs=await puzzifyCodecConfigs(sampleRate,channels);
+ if(!configs)return null;
+ await puzzifyLoadMuxer();
+ await puzzifyReadyFonts(data);
+ if(signal.aborted)throw abortError();
+
+ const {length,entries,videoData}=puzzifyVideoTimeline(data);
+ // 音樂淡入淡出（與原本錄製版相同）
+ const mixer=new OfflineContext(channels,Math.ceil(length*sampleRate),sampleRate);
+ const song=mixer.createBufferSource(),gain=mixer.createGain(),volume=puzzifyVolumes[data.winner];
+ song.buffer=decoded;
+ gain.gain.setValueAtTime(0,0);
+ gain.gain.linearRampToValueAtTime(volume,puzzifyMusicFade);
+ gain.gain.setValueAtTime(volume,length-puzzifyMusicFade);
+ gain.gain.linearRampToValueAtTime(0,length);
+ song.connect(gain).connect(mixer.destination);
+ song.start(0);
+ const mixed=await mixer.startRendering();
+ if(signal.aborted)throw abortError();
+
+ const target=new Mp4Muxer.ArrayBufferTarget();
+ const muxer=new Mp4Muxer.Muxer({target,fastStart:"in-memory",firstTimestampBehavior:"offset",
+  video:{codec:"avc",width:1080,height:1920,frameRate:24},
+  audio:{codec:"aac",numberOfChannels:channels,sampleRate}});
+ let failure=null;
+ const videoEncoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:error=>{failure=error}});
+ const audioEncoder=new AudioEncoder({output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),error:error=>{failure=error}});
+ try{
+  videoEncoder.configure(configs.video);
+  audioEncoder.configure(configs.audio);
+
+  const block=4096;
+  for(let start=0;start<mixed.length;start+=block){
+   const frames=Math.min(block,mixed.length-start),planar=new Float32Array(frames*channels);
+   for(let c=0;c<channels;c++)planar.set(mixed.getChannelData(c).subarray(start,start+frames),c*frames);
+   const chunk=new AudioData({format:"f32-planar",sampleRate,numberOfFrames:frames,numberOfChannels:channels,timestamp:Math.round(start/sampleRate*1e6),data:planar});
+   audioEncoder.encode(chunk);chunk.close();
+  }
+  await audioEncoder.flush();
+  progress(.08);
+
+  const canvas=document.createElement("canvas");
+  canvas.width=1080;canvas.height=1920;
+  const render=puzzifyRenderer(canvas,videoData),fps=24,total=Math.ceil(length*fps);
+  for(let i=0;i<total;i++){
+   if(signal.aborted)throw abortError();
+   if(failure)throw failure;
+   const time=i/fps,index=Math.max(0,entries.findLastIndex(start=>start<=time));
+   render(index,Math.max(0,time-entries[index]));
+   const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+   videoEncoder.encode(frame,{keyFrame:i%(fps*2)===0});
+   frame.close();
+   if(videoEncoder.encodeQueueSize>6||i%6===0){
+    progress(.08+.9*i/total);
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+  }
+  await videoEncoder.flush();
+  if(failure)throw failure;
+  muxer.finalize();
+  progress(1);
+  return new Blob([target.buffer],{type:"video/mp4"});
+ }finally{
+  if(videoEncoder.state!=="closed")videoEncoder.close();
+  if(audioEncoder.state!=="closed")audioEncoder.close();
+ }
+}
+
 async function makePuzzifyVideo(data,signal,progress) {
+ const bytes=await puzzifyClipBytes(data.winner,signal);
+ if(signal.aborted)throw new DOMException("取消匯出","AbortError");
+ try{
+  const encoded=await makePuzzifyVideoEncoded(data,signal,progress,bytes);
+  if(encoded)return encoded;
+ }catch(error){
+  if(error.name==="AbortError")throw error;
+  console.warn("WebCodecs 匯出失敗，改用即時錄製",error);
+ }
+ return makePuzzifyVideoRecorded(data,signal,progress,bytes);
+}
+
+// 舊瀏覽器的備用方案：即時錄製（檔頭沒有總長度，部分相簿顯示的秒數可能不準）
+async function makePuzzifyVideoRecorded(data,signal,progress,bytes) {
  const canvas=document.createElement("canvas");
  canvas.width=1080;canvas.height=1920;
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
@@ -330,8 +463,7 @@ async function makePuzzifyVideo(data,signal,progress) {
  let stream,recorder,animation=0;
  try{
   await music.resume();
-  const bytes=await puzzifyExportAudio(data.winner,signal);
-  const buffer=await music.decodeAudioData(bytes);
+  const buffer=await music.decodeAudioData(bytes.slice(0));
   if(signal.aborted)throw new DOMException("取消匯出","AbortError");
   const destination=music.createMediaStreamDestination(),song=music.createBufferSource(),gain=music.createGain();
   song.buffer=buffer;
@@ -345,13 +477,7 @@ async function makePuzzifyVideo(data,signal,progress) {
   }
   if(!recorder)throw new Error("此瀏覽器目前無法匯出有配樂的年度影片");
   await puzzifyReadyFonts(data);
-  const outroStart=27.5,length=outroStart+3.5;
-  const weights=data.cards.map(card=>card.kind==="person"?1.4:card.kind==="cover"?1.12:1);
-  const scale=outroStart/weights.reduce((sum,w)=>sum+w,0);
-  const entries=[0];
-  weights.slice(0,-1).forEach(weight=>entries.push(entries.at(-1)+weight*scale));
-  entries.push(outroStart);
-  const videoData={...data,cards:[...data.cards,{kind:"outro"}]};
+  const {length,entries,videoData}=puzzifyVideoTimeline(data);
   const render=puzzifyRenderer(canvas,videoData),track=stream.getVideoTracks()[0],parts=[];
   return await new Promise((resolve,reject)=>{
    const cancel=()=>{if(recorder.state!=="inactive")recorder.stop();reject(new DOMException("取消匯出","AbortError"))};
