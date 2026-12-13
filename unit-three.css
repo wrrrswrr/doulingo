@@ -22,6 +22,12 @@ body:has(.lesson.galgame:not([hidden])) .toast{visibility:hidden}
 .story-panel{grid-row:3;position:relative;width:100%;min-height:clamp(148px,26cqh,192px);display:flex;flex-direction:column;justify-self:center;padding:21px 12px 13px;border:1px solid #e3cbf4;border-radius:13px;background:#24203ded;box-shadow:0 8px 24px #130f30a8;color:#fcf5ff}
 .story-speaker{position:absolute;top:-14px;left:12px;min-width:70px;text-align:center;padding:3px 11px;border:1px solid #efdffe;border-radius:7px;background:#6c4b9f;color:#fff;font-size:13px;font-weight:900}
 .story-dialogue-text{min-height:2.9em;margin:0 0 9px;font-size:clamp(14px,4.5cqw,18px);line-height:1.45;overflow-wrap:anywhere}
+/* 暗黑立繪的台詞：對話框反轉成骨白色，黑色粗體字輕微顫動 */
+.story-panel.story-crazy{background:#ebe3e4f5;border-color:#7a0f1d;box-shadow:0 0 0 1px #3a050c,0 8px 30px #4a0610c0}
+.story-panel.story-crazy .story-speaker{background:#1a0a0f;border-color:#7a0f1d;color:#f3d6da}
+.story-panel.story-crazy .story-dialogue-text{color:#0a0508;font-weight:900;letter-spacing:.02em;text-shadow:1px 1px 0 #8a101e55;animation:story-crazy-shake .16s steps(2) infinite}
+@keyframes story-crazy-shake{50%{transform:translate(.5px,-.4px)}}
+@media(prefers-reduced-motion:reduce){.story-panel.story-crazy .story-dialogue-text{animation:none}}
 .story-announcement,.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .story-actions{display:grid;gap:5px;margin-top:auto}
 .story-actions button{min-height:35px;text-align:left;border:1px solid #d1b5ec;border-radius:8px;padding:5px 10px;color:#fcf5ff;background:#43315e;font-size:clamp(12px,4cqw,15px)}

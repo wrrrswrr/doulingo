@@ -626,12 +626,18 @@ const UNIT_ASSETS=[
  ["potato.webp","fries.webp","villager.webp","prize.webp","gangnam.mp3","villager.mp3","hurt-1.mp3","hurt-2.mp3","hurt-3.mp3"].map(file=>"assets/finale/"+file),
 ];
 const warmedAssets=new Map();
+let warmAbort=new AbortController();
 function warmAssets(urls=[]){
  for(const url of urls){
   if(warmedAssets.has(url))continue;
   if(/\.(png|webp)$/.test(url)){const image=new Image();image.decoding="async";image.src=url;image.decode?.().catch(()=>{});warmedAssets.set(url,image)}
-  else{warmedAssets.set(url,true);fetch(url,{priority:"low"}).then(response=>response.ok?response.blob():null).catch(()=>{})}
+  else{warmedAssets.set(url,true);fetch(url,{priority:"low",signal:warmAbort.signal}).then(response=>response.ok?response.blob():null).catch(()=>warmedAssets.delete(url))}
  }
+}
+// 播 YouTube 影片前先停掉背景預載，避免搶網路；之後回到學習頁會再自動預載
+function pauseWarmAssets(){
+ warmAbort.abort();warmAbort=new AbortController();
+ for(const [url,item] of warmedAssets)if(item instanceof Image&&!item.complete){item.src="";warmedAssets.delete(url)}
 }
 function warmUpcomingAssets(){
  const node=FLAT[Math.min(S.done,FLAT.length-1)];
@@ -726,6 +732,7 @@ const SFX=(()=>{let C=null,drone=null,bgm=null,bgmNoise=null;
  };
  const noise=(d,o={})=>{const c=ctx();if(!c||S.mute)return;const {v=.2,t=0,f=1200,q=1,type="bandpass"}=o;const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain(),st=c.currentTime+t;g.gain.setValueAtTime(v,st);g.gain.exponentialRampToValueAtTime(.0001,st+d);s.connect(fl).connect(g).connect(c.destination);s.start(st)};
  return{
+  context:ctx,
   unlock:()=>{if(!S.mute||!S.musicOff)ctx()},
   tap:()=>{tone(710,.072,{type:"triangle",v:.25,f2:365});noise(.035,{v:.14,f:2100,q:.9})},
   ok:()=>{tone(784,.12,{type:"triangle",v:.2});tone(1175,.24,{type:"triangle",v:.2,t:.09})},
@@ -934,6 +941,7 @@ function openChest(i){
  openPop=null;
  SFX.coin();
  modal(`<div class="chest-light chest-open-art">${gameChest(true)}</div><h2 id="chest-opening" role="status">正在開啟寶箱</h2>`);
+ if(S.chest.reward==="christmas")prepareYouTube();
  const opening=$("chest-opening");
  setTimeout(()=>{
   if(!opening.isConnected)return;
@@ -967,6 +975,21 @@ function showChestReward(key,index){
  });
 }
 let youtubeApi;
+// 開箱動畫期間就先連線 YouTube、載入播放器 API，影片出現時能馬上播
+function prepareYouTube(){
+ pauseWarmAssets();
+ for(const host of ["https://www.youtube.com","https://i.ytimg.com"]){
+  if(document.querySelector(`link[rel=preconnect][href="${host}"]`))continue;
+  const link=document.createElement("link");link.rel="preconnect";link.href=host;link.crossOrigin="";document.head.append(link);
+ }
+ if(!youtubeApi)youtubeApi=new Promise(resolve=>{
+  if(window.YT?.Player){resolve();return}
+  window.onYouTubeIframeAPIReady=resolve;
+  const script=document.createElement("script");
+  script.src="https://www.youtube.com/iframe_api";
+  document.head.append(script);
+ });
+}
 function showChristmasClip(index){
  const autoplay=S.musicOff?0:1;
  const origin=/^https?:$/.test(location.protocol)?`&amp;origin=${encodeURIComponent(location.origin)}`:"";
@@ -975,13 +998,7 @@ function showChristmasClip(index){
  const finish=()=>{if(iframe.isConnected)showChestReward("christmas",index)};
  $("skip-christmas").onclick=finish;
  $("skip-christmas").focus({preventScroll:true});
- if(!youtubeApi)youtubeApi=new Promise(resolve=>{
-  if(window.YT?.Player){resolve();return}
-  window.onYouTubeIframeAPIReady=resolve;
-  const script=document.createElement("script");
-  script.src="https://www.youtube.com/iframe_api";
-  document.head.append(script);
- });
+ prepareYouTube();
  youtubeApi.then(()=>{
   if(!iframe.isConnected)return;
   new YT.Player(iframe,{events:{
@@ -1328,7 +1345,11 @@ function closeLesson(){
  foot.hidden=false;
  try{speechSynthesis.cancel()}catch(e){}
  go();
- if(route()==="learn"&&S.done>0)$("view").querySelector(`[data-i="${Math.min(S.done,FLAT.length-1)}"]`)?.scrollIntoView({block:"center"});
+}
+function scrollToCurrentNode(){
+ const main=$("main"),node=S.done>0&&$("view").querySelector(`[data-i="${Math.min(S.done,FLAT.length-1)}"]`);
+ if(!node)return;
+ main.scrollTop+=node.getBoundingClientRect().top-main.getBoundingClientRect().top-(main.clientHeight-node.offsetHeight)/2;
 }
 function markLessonExit(){
  if(practiceSession||!Number.isInteger(LS?.node))return;
@@ -1798,20 +1819,23 @@ function playAtmosphere(onFinish,{ticket=false}={}){
  layer.className=ticket?"love-space lifting ticket-flight":"love-space";
  layer.tabIndex=-1;
  layer.setAttribute("aria-label","大氣層");
- layer.innerHTML=`${atmosphereScenery()}<div class="space-puzz">${dressedPuzz(M,"space")}</div><div class="space-dialogue" role="status">${ticket?"已經到大氣層了":"您似乎選擇了其他對象"}</div>`;
+ layer.innerHTML=`${atmosphereScenery()}<div class="space-puzz">${dressedPuzz(M,"space")}</div><div class="space-dialogue" role="status">${ticket?"已經到大氣層了":"竟然沒把您配對給系統"}</div>`;
  $("L").appendChild(layer);
  layer.focus({preventScroll:true});
  const dialogue=layer.querySelector(".space-dialogue"),reduced=motionReduced(),timers=[];
  const cleanup=()=>{timers.forEach(clearTimeout);layer.remove()};
  const after=(callback,time)=>timers.push(setTimeout(callback,time));
- const travelTime=(reduced?2250:5070)-(ticket?(reduced?850:2050):0);
+ // 系統吃醋的台詞一句一句出來，講完才起飛；起飛後的飛行時間和原本一樣
+ const lines=["沒關係，系統一點都不在意","系統是非常大氣的系統","大氣到直接送您上大氣層"];
+ const step=reduced?350:1100,liftAt=step*(lines.length+1),flight=reduced?1400:3020;
+ const travelTime=ticket?flight:liftAt+flight;
  if(ticket)SFX.liftoff();
  else{
-  after(()=>dialogue.textContent="沒關係，我們是非常大氣的系統",reduced?350:950);
+  lines.forEach((text,i)=>after(()=>dialogue.textContent=text,step*(i+1)));
   after(()=>{
    dialogue.textContent="已經到大氣層了";
    layer.classList.add("lifting");SFX.liftoff();
-  },reduced?850:2050);
+  },liftAt);
  }
  after(()=>layer.classList.add("returning"),travelTime);
  after(()=>{
@@ -1837,31 +1861,54 @@ function useSkyTicket(){
   }
  },{ticket:true}));
 }
+/* 木魚節奏遊戲的音樂和木魚聲改用網頁音效系統（Web Audio）播放：
+   只要玩家點過畫面，之後任何時間都能出聲，iPhone 也一樣 */
+const RICK_URL="assets/unit-two/rick.mp3",rhythmBuffers={};
+function loadRhythmBuffer(url){
+ const c=SFX.context();
+ if(!c)return Promise.resolve(null);
+ return rhythmBuffers[url]??=fetch(url).then(r=>r.arrayBuffer()).then(data=>new Promise((ok,fail)=>c.decodeAudioData(data,ok,fail))).catch(()=>{delete rhythmBuffers[url];return null});
+}
+function playBuffer(buffer,{offset=0,volume=1}={}){
+ const c=SFX.context();
+ if(!c||!buffer)return null;
+ const source=c.createBufferSource(),gain=c.createGain();
+ source.buffer=buffer;gain.gain.value=volume;
+ source.connect(gain).connect(c.destination);
+ source.start(c.currentTime,Math.min(offset,buffer.duration));
+ return source;
+}
+// iPhone（iOS 17 起）：遊戲期間讓網頁音效不受靜音模式影響，結束後恢復
+function rhythmAudioSession(on){
+ try{if(navigator.audioSession)navigator.audioSession.type=on?"playback":"auto"}catch(e){}
+}
 function meritIntro(){
  const merit=loveProgress().rhythm??={unlocked:true,introTaps:0};
  save();
- const audio=new Audio(unitOneMedia.wood),song=new Audio("assets/unit-two/rick.mp3"),nextButton=$("next");
+ // 這是玩家按下「檢查」的那一下：先開好音效系統並開始解碼音樂和木魚聲
+ rhythmAudioSession(true);
+ SFX.context();
+ if(!S.musicOff)loadRhythmBuffer(RICK_URL);
+ let woodBuffer=null;
+ if(!S.mute)loadRhythmBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
+ const nextButton=$("next");
  const message=foot.querySelector(".msg");
  const note=document.createElement("p");
  note.setAttribute("role","status");
  message.lastElementChild.append(note);
- audio.volume=.95;
- song.volume=.58;
- song.muted=true;
- if(!S.musicOff)song.play().catch(()=>{});
  let starting=false;
- LS.cl.push(()=>{audio.pause();if(!starting)song.pause()});
+ LS.cl.push(()=>{if(!starting)rhythmAudioSession(false)});
  nextButton.hidden=nextButton.disabled=true;
  const enter=()=>{
   if(state!=="fb")return;
   starting=true;
-  startMeritGame(merit,song);
+  startMeritGame(merit);
  };
  for(let i=1;i<=2;i++)LS.tm.push(setTimeout(()=>{
   if(state!=="fb")return;
   merit.introTaps=Math.max(merit.introTaps,i);
   save();
-  if(!S.mute){audio.currentTime=0;audio.play().catch(()=>{})}
+  if(!S.mute)playBuffer(woodBuffer,{volume:.95});
   note.textContent=i===1?"功德 +1":"功德 +1　目前功德 2";
  },i*950));
  LS.tm.push(setTimeout(()=>{
@@ -1870,11 +1917,12 @@ function meritIntro(){
   SFX.wrong();
  },2650),setTimeout(enter,3900));
 }
-function startMeritGame(merit,song){
+function startMeritGame(merit){
  clearLS();state="rhythm";
  merit.introTaps=2;merit.taken=true;save();
- const wood=new Audio(unitOneMedia.wood);
- wood.volume=.93;
+ let woodBuffer=null,songSource=null,songStart=0,audioTime=0;
+ if(!S.mute)loadRhythmBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
+ const audio=SFX.context();
  const firstBeat=1.411,period=.528,total=24,windowSize=.178;
  const endTime=firstBeat+(total-1)*period+.62;
  const played=new Set();
@@ -1884,8 +1932,16 @@ function startMeritGame(merit,song){
  foot.className="foot";foot.hidden=true;app.scrollTop=0;
  const fish=$("rhythm-fish"),notes=[...app.querySelectorAll(".rhythm-note")],target=app.querySelector(".rhythm-target"),label=$("rhythm-message"),countdown=$("rhythm-countdown");
  const display=text=>{if(label.textContent!==text)label.textContent=text};
- const time=()=>useAudio?song.currentTime:(performance.now()-start)/1000;
- const stop=()=>{cancelAnimationFrame(raf);clearTimeout(hitTimeout);song.pause();wood.pause();document.removeEventListener("keydown",key);foot.hidden=false};
+ // 音樂播放中就跟著音效系統的時鐘走（和音樂完全同步）；音效系統暫停時改用手機時鐘接著跑，節拍不會停住
+ const time=()=>{
+  const now=performance.now();
+  if(useAudio){
+   if(audio?.state==="running"){audioTime=audio.currentTime-songStart;return audioTime}
+   useAudio=false;start=now-audioTime*1000;
+  }
+  return (now-start)/1000;
+ };
+ const stop=()=>{cancelAnimationFrame(raf);clearTimeout(hitTimeout);try{songSource?.stop()}catch(e){}rhythmAudioSession(false);document.removeEventListener("keydown",key);foot.hidden=false};
  const finish=()=>{
   if(finished)return;
   finished=true;
@@ -1922,10 +1978,12 @@ function startMeritGame(merit,song){
  function hit(){
   if(!running||finished)return;
   const now=time(),gap=now-lastTap;
+  // 敲木魚是玩家操作：音效系統若被系統暫停，趁這一下恢復
+  if(audio&&audio.state!=="running")SFX.context();
   lastTap=now;taps++;
   rapid=gap<.14?rapid+1:0;
   fish.classList.remove("strike");void fish.offsetWidth;fish.classList.add("strike");
-  if(!S.mute){wood.currentTime=0;wood.play().catch(()=>{})}
+  if(!S.mute)playBuffer(woodBuffer,{volume:.93});
   if(rapid>=2){display("功德並不是按照點擊次數計算的");return}
   const index=Math.round((now-firstBeat)/period),offset=Math.abs(now-(firstBeat+index*period));
   if(index<0||index>=total||played.has(index)||offset>windowSize){display("無效功德");return}
@@ -1950,16 +2008,20 @@ function startMeritGame(merit,song){
  document.addEventListener("keydown",key);
  LS.cl.push(stop);
  fish.onclick=hit;
+ // 網頁偵測不到 iPhone 的靜音開關；不支援「不受靜音影響」設定的舊版 iPhone 先提醒一次
+ const oldIPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!navigator.audioSession;
+ if(oldIPhone&&!(S.mute&&S.musicOff))display("聽不到聲音的話，請關閉 iPhone 的靜音模式");
  LS.tm.push(setTimeout(()=>countdown.textContent="2",1000),setTimeout(()=>countdown.textContent="1",2000),setTimeout(()=>{
   countdown.remove();
   start=performance.now();running=true;fish.disabled=false;fish.focus({preventScroll:true});
   if(!S.musicOff){
-   song.currentTime=0;
-   song.muted=false;
-   song.play().then(()=>{
-    if(!fish.isConnected||performance.now()-start>350){song.pause();return}
-    useAudio=true;
-   }).catch(()=>{});
+   // 從目前的節拍時間開始播（音樂晚到也會對齊），之後改用音效系統的時鐘
+   loadRhythmBuffer(RICK_URL).then(buffer=>{
+    if(!buffer||finished||!fish.isConnected||!audio)return;
+    const offset=Math.max(0,time());
+    songSource=playBuffer(buffer,{offset,volume:.58});
+    if(songSource&&audio.state==="running"){songStart=audio.currentTime-offset;useAudio=true}
+   });
   }
   frame();
  },3000));
@@ -2229,6 +2291,8 @@ function go(){
  else if(r==="avatar"){profile();avatarPage()}
  else if(r==="super"){learn();superPage()}
  if(r!=="super")$("main").scrollTop=0;
+ // 學習頁一律捲到目前的關卡，不論是重新開網頁、切換分頁回來還是上完課回來
+ if((!r||r==="learn")&&S.welcome)scrollToCurrentNode();
  warmUpcomingAssets();
 }
 window.addEventListener("hashchange",()=>{if(resultTest)return;closePuzzDance?.();$("phone").querySelector(".side-store-show")?.remove();$("toast").classList.remove("on");closeModal();if($("L").hidden)go();else closeLesson()});

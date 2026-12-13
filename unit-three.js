@@ -137,17 +137,17 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
         heartSound.muted=false;
         heartSound.play().catch(showActions);
       };
-      // Puzz 一開始浮現就播 daisuki，播完才出現選項
-      reveal();
+      // Puzz 浮現到一半（動畫 3.7 秒的一半）才播 daisuki，播完才出現選項
+      if(motion)reveal();else later(reveal,1850);
       root.querySelector("[data-story-finish]").onclick=finish;
-    },motion?160:1650);
+    },motion?160:700);
   }
 
   function showRed(answer) {
     resetTimers();
     music.pause();
     play(darkMusic);
-    root.innerHTML='<section class="story-black" aria-label="特別演出"><div class="story-red-lines" role="log" aria-live="polite"></div><div class="story-red-actions"></div></section>';
+    root.innerHTML='<section class="story-black" aria-label="特別演出"><div class="story-red-lines" role="log" aria-live="polite" data-literal-copy></div><div class="story-red-actions"></div></section>';
     const log=root.querySelector(".story-red-lines"),actions=root.querySelector(".story-red-actions");
     const showResult=()=>{
       resetTimers();
@@ -166,7 +166,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
     function appendLine(i) {
       if(i===answer.red.length){showResult();return}
       const line=document.createElement("p");
-      line.innerHTML=answer.red[i].split("\n").map(part=>balancedCopy(part)).join("<br>");
+      line.innerHTML=answer.red[i].split("\n").map(escapeGameCopy).join("<br>");
       line.style.setProperty("--line-delay",`${i%3===1?.81:.48}s`);
       line.classList.toggle("story-red-emphasis",i===0||i===answer.red.length-1);
       log.append(line);
@@ -209,6 +209,8 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
       const name=line.speaker==="玩家"?playerName||"玩家":"Puzz";
       speaker.textContent=name;
       setPortrait(line.mood);
+      // 暗黑立繪說的台詞改成恐怖樣式（玩家自己說的不算）
+      root.querySelector(".story-panel")?.classList.toggle("story-crazy",line.mood==="dark"&&line.speaker!=="玩家");
       if(line.quiet)music.pause();
       notice.hidden=!line.notice;
       if(line.notice){
@@ -220,18 +222,18 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
       current=line.text;
       announcement.textContent=`${name}，${current}`;
       const characters=Array.from(current);
-      text.innerHTML=motion?balancedCopy(current,{literal:true}):"";
+      text.textContent=motion?current:"";
       if(motion)return;
       let count=0;
       function type() {
-        text.innerHTML=balancedCopy(characters.slice(0,++count).join(""),{literal:true});
+        text.textContent=characters.slice(0,++count).join("");
         typing=count<characters.length?later(type,31):null;
       }
       typing=later(type,31);
     }
 
     button.onclick=()=>{
-      if(typing!==null){clearTimeout(typing);timers.delete(typing);typing=null;text.innerHTML=balancedCopy(current,{literal:true})}
+      if(typing!==null){clearTimeout(typing);timers.delete(typing);typing=null;text.textContent=current}
       else displayLine();
     };
     displayLine();
