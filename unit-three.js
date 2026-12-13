@@ -49,6 +49,11 @@ const storyEndings = {
 };
 const episodeTwo="https://youtu.be/sDkw7Tjwr2k?si=txazAPVT5_fN3fsX";
 
+// 立繪在各幕之間共用：換幕時不重新建立圖片，已解碼的圖可以馬上顯示，
+// 上一幕最後的表情也會留在畫面上，直到新表情接手，避免閃一下。
+const storyPortraitCache={};
+let storyActivePortrait=null;
+
 function mountStory(root, index, {muted, effectsMuted, playerName, resume, choose, endWith, finish, music, noticeSound}) {
   const scene=storyScenes[index];
   const path="assets/unit-three/";
@@ -60,17 +65,22 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
   darkMusic.loop=true;darkMusic.volume=.37;
   const timers=new Set();
   let typing=null, stopEndingAudio=()=>{};
-  let portraits,activePortrait,portraitChange=0;
+  let portraits,portraitChange=0;
+
+  function showPortrait(image) {
+    if(image===storyActivePortrait)return;
+    storyActivePortrait?.classList.remove("current");
+    image.classList.add("current");
+    storyActivePortrait=image;
+  }
 
   function setPortrait(mood="neutral") {
-    const {image,ready}=portraits[mood];
+    const entry=portraits[mood];
     const change=++portraitChange;
-    if(image===activePortrait)return;
-    ready.then(()=>{
-      if(change!==portraitChange||!image.isConnected||!image.naturalWidth)return;
-      activePortrait?.classList.remove("current");
-      image.classList.add("current");
-      activePortrait=image;
+    if(entry.decoded){showPortrait(entry.image);return}
+    entry.ready.then(()=>{
+      if(change!==portraitChange||!entry.image.isConnected||!entry.image.naturalWidth)return;
+      showPortrait(entry.image);
     });
   }
 
@@ -127,8 +137,8 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
         heartSound.muted=false;
         heartSound.play().catch(showActions);
       };
-      picture.addEventListener("animationend",reveal,{once:true});
-      later(reveal,motion?100:3900);
+      // Puzz 一開始浮現就播 daisuki，播完才出現選項
+      reveal();
       root.querySelector("[data-story-finish]").onclick=finish;
     },motion?160:1650);
   }
@@ -252,12 +262,17 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
   root.innerHTML=`<section class="story-scene" aria-label="${scene.title}"><div class="story-top"><span>${index+1} / ${storyScenes.length}</span></div><aside class="story-notice" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Zm5 10h4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b></b><small></small></div></aside><div class="story-portraits" role="img" aria-label="擬人 Puzz"></div><div class="story-panel"><div class="story-speaker">Puzz</div><p class="story-announcement" aria-live="polite" aria-atomic="true"></p><p class="story-dialogue-text" aria-hidden="true"></p><div class="story-actions"></div></div></section>`;
   const portraitLayer=root.querySelector(".story-portraits");
   portraits=Object.fromEntries(["neutral","happy","cool","dark"].map(mood=>{
-    const image=new Image();
-    image.alt="";
-    image.className="story-portrait";
-    image.src=path+`puzz-${mood}.png`;
-    portraitLayer.append(image);
-    return [mood,{image,ready:image.decode().catch(()=>{})}];
+    let entry=storyPortraitCache[mood];
+    if(!entry){
+      const image=new Image();
+      image.alt="";
+      image.className="story-portrait";
+      image.src=path+`puzz-${mood}.png`;
+      entry=storyPortraitCache[mood]={image,decoded:false};
+      entry.ready=image.decode().then(()=>{entry.decoded=true}).catch(()=>{});
+    }
+    portraitLayer.append(entry.image);
+    return [mood,entry];
   }));
   play(music);
   const previous=scene.answers[resume?.answer];

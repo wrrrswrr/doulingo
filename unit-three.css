@@ -53,10 +53,10 @@ body:has(.lesson.galgame:not([hidden])) .toast{visibility:hidden}
 .story-end-actions :is(a,button):focus-visible{outline-color:#ff6f7b}
 .story-end{justify-content:flex-start;overflow:hidden}
 .story-end img{
- position:absolute;inset:auto 0 0;margin:auto;z-index:-1;display:block;width:100%;height:57%;
+ position:absolute;inset:auto 0 0;margin:auto;z-index:-1;display:block;width:100%;height:53%;
  object-fit:contain;object-position:center bottom;animation:story-reveal 3.7s cubic-bezier(.58,.02,.8,.37) both;
 }
-.story-end-content{position:absolute;inset:auto clamp(12px,6cqw,24px) 52%;animation:story-reveal 1.65s 2.55s ease-out both}
+.story-end-content{position:absolute;inset:auto clamp(12px,6cqw,24px) 56%;animation:story-reveal 1.65s 2.55s ease-out both}
 .story-end-copy p{margin:5px 0;color:#ff777f;font:900 clamp(14px,5cqw,20px)/1.4 "Noto Serif TC","PMingLiU",serif;text-shadow:0 0 12px #eb384531}
 .story-end-actions{margin-top:12px}
 .story-end-actions[inert]{visibility:hidden}

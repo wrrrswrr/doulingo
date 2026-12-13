@@ -4,10 +4,14 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{display:grid;place-items:center;background:transparent}
 .phone-shell{
  position:relative;isolation:isolate;transform:translateZ(0);overflow:hidden;
- /* 跟著螢幕走：高度填滿視窗；寬螢幕上限 600px 避免直式版面被拉太寬 */
+ /* 跟著螢幕走：高度填滿視窗；電腦上維持跟手機一樣的直式比例 */
  width:min(100vw,600px);height:100vh;height:100dvh;container-type:size;
  background:var(--bg);box-shadow:0 0 0 1px var(--line),0 20px 70px #142d4420;
  --tab-height:68px;--status-height:53px;
+}
+/* 電腦（滑鼠操作）：寬度依視窗高度算成手機的 9:19.5 直式比例 */
+@media (hover:hover) and (pointer:fine){
+ .phone-shell{width:min(100vw,max(320px,calc(100vh*9/19.5)));width:min(100vw,max(320px,calc(100dvh*9/19.5)))}
 }
 .phone-shell,.phone-shell *{scrollbar-width:none}
 .phone-shell::-webkit-scrollbar,.phone-shell *::-webkit-scrollbar{display:none}
@@ -161,7 +165,8 @@ body{display:grid;place-items:center;background:transparent}
 .listening-tiles .wt[data-drop-edge=after]::after{right:-6px}
 .word-drag-preview{position:absolute;z-index:30;top:0;left:0;pointer-events:none;min-height:37px;padding:5px 8px;border-radius:8px;border-color:var(--selb);background:var(--sel);font:inherit;font-size:clamp(12px,3.65cqw,15px);line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 13px #142e4038}
 .lesson .grandma-question{display:flex;flex-direction:column;flex:1}
-.grandma-question .audio-dialogue{margin:auto 0 clamp(26px,6cqh,46px)}
+.grandma-question .audio-dialogue{margin:auto 0 6px}
+.grandma-question .listening-note{margin-bottom:clamp(26px,6cqh,46px)}
 .grandma-question .listening-tiles{margin:0 0 auto}
 .grandma-question .listening-tiles .line{min-height:76px;background:linear-gradient(var(--line),var(--line)) 0 46%/100% 2px no-repeat;margin-bottom:13px}
 .lesson .voice-chip{display:flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:transparent;text-align:left;color:var(--selfg);font-size:15px;font-weight:900}

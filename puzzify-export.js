@@ -11,7 +11,34 @@ const puzzifyChoruses=[49,23.6,26,21,17,53,5,47,51,20,49,7,39,38.2,24];
 const puzzifyVolumes=[.46,.99,.36,.55,.46,.23,.62,.23,.25,.54,.26,.70,.24,.24,.72];
 const puzzifyMusicFade=3;
 const puzzifyTrackName=winner=>String(winner+1).padStart(2,"0");
+// 結果圖配色跟著插圖走：插圖主色偏亮 → 淺底深字；偏暗 → 深底淺字。
+// 強調色取插圖第二色，不夠清楚就往文字色靠，直到對比度至少 4.5。
+const puzzifyRGB=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+const puzzifyMix=(from,to,amount)=>{
+ const a=puzzifyRGB(from),b=puzzifyRGB(to);
+ return "#"+a.map((value,i)=>Math.round(value+(b[i]-value)*amount).toString(16).padStart(2,"0")).join("");
+};
+const puzzifyLuminance=hex=>{
+ const [r,g,b]=puzzifyRGB(hex).map(value=>{value/=255;return value<=.03928?value/12.92:((value+.055)/1.055)**2.4});
+ return .2126*r+.7152*g+.0722*b;
+};
+const puzzifyContrast=(a,b)=>{const x=puzzifyLuminance(a),y=puzzifyLuminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function puzzifySummaryPalette(winner){
+ const [main,second]=puzzifyPeople[winner].colors;
+ const light=puzzifyLuminance(main)>.4;
+ const base=light?puzzifyMix(main,"#ffffff",.5):puzzifyMix(main,"#0b0a14",.58);
+ const ink=light?"#1d1830":"#fff5e6";
+ const panel=puzzifyMix(base,ink,light?.1:.09);
+ let accent=ink;
+ search:for(const color of [second,main])for(let step=0;step<=10;step++){
+  const candidate=puzzifyMix(color,ink,step*.1);
+  if(Math.min(puzzifyContrast(candidate,base),puzzifyContrast(candidate,panel))>=4.5){accent=candidate;break search}
+ }
+ return {base,ink,accent,panel};
+}
+
 function puzzifyViewTheme(winner,kind){
+ if(kind==="summary"){const palette=puzzifySummaryPalette(winner);return [palette.base,palette.ink,palette.accent]}
  const theme=puzzifyThemes[kind];
  if(!["person","aura","single"].includes(kind))return theme;
  const colors=puzzifyPeople[winner].colors;
@@ -85,9 +112,11 @@ function puzzifyPaint(canvas,card,data,animate=1) {
  }
 
  if(!card){
-  ctx.fillStyle="#211a32";ctx.fillRect(0,0,w,h);
+  const palette=puzzifySummaryPalette(data.winner),panel=palette.panel;
+  ctx.fillStyle=palette.base;ctx.fillRect(0,0,w,h);
+  ctx.globalAlpha=.6;ctx.fillStyle=ctx.createPattern(puzzifyGrain(),"repeat");ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
   const left=80,right=1000,column=right-left;
-  const rule=y=>box(left,y,column,2,0,"#fff2dc3b");
+  const rule=y=>box(left,y,column,2,0,ink+"3b");
   const artY=155,normalArtHeight=331,scoreWidth=172,scoreGap=15;
   const titleSize=person.name.length>=9?75:88;
   const description=fitLines(systemCopy(person.description),34,column,3,650);
@@ -130,7 +159,7 @@ function puzzifyPaint(canvas,card,data,animate=1) {
   description.forEach((line,i)=>type(line,left,artBottom+215+i*50,34,ink,650,column));
 
   const songTop=position.song;
-  box(left,songTop,column,songHeight,14,"#322742");
+  box(left,songTop,column,songHeight,14,panel);
   puzzifyArt(ctx,data.winner,left+22,songTop+(songHeight-132)/2,132,132);
   type("年度單曲",songX,songTop+38,23,accent,850);
   let y=songTop+82;
@@ -143,11 +172,11 @@ function puzzifyPaint(canvas,card,data,animate=1) {
   type("五維分數",left,scoresTop+29,30,accent,900);
   data.scores.forEach((score,i)=>{
    const x=left+i*(scoreWidth+scoreGap),cardTop=scoresTop+49;
-   box(x,cardTop,scoreWidth,117,9,"#322742");
+   box(x,cardTop,scoreWidth,117,9,panel);
    type(puzzifyDimensions[i],x+14,cardTop+33,24,ink,700);
    type(String(score),x+14,cardTop+85,49,ink,900);
-   box(x+14,cardTop+99,scoreWidth-28,5,2,"#fff2dc40");
-   box(x+14,cardTop+99,Math.max(1,(scoreWidth-28)*score/100),5,2,accent2);
+   box(x+14,cardTop+99,scoreWidth-28,5,2,ink+"40");
+   box(x+14,cardTop+99,Math.max(1,(scoreWidth-28)*score/100),5,2,accent);
   });
   if(factRows.length){
    y=position.facts+28;

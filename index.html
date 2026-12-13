@@ -635,7 +635,8 @@ function warmAssets(urls=[]){
 }
 function warmUpcomingAssets(){
  const node=FLAT[Math.min(S.done,FLAT.length-1)];
- if(!node)return;
+ // 課程都完成了就不必再預載（期末素材很大，會和回顧影片搶手機記憶體）
+ if(!node||S.finale?.completed)return;
  const run=()=>{warmAssets(UNIT_ASSETS[node.ui]);warmAssets(UNIT_ASSETS[node.ui+1])};
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2000});else setTimeout(run,600);
 }

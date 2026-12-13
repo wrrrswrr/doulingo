@@ -178,7 +178,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     effects.jackpot();
     const note=root.querySelector(".finale-loading");
     later(()=>{note.textContent="呃，吉米？我們有邀請下一位參賽者嗎？"},reduced?300:2050);
-    later(()=>{note.textContent="噢！該死！嘿，如果你正在觀看這個影片，你沒被邀請！"},reduced?550:4050);
+    later(()=>{note.innerHTML="噢！該死！嘿，如果你正在觀看這影片，<br>你沒被邀請！"},reduced?550:4050);
     later(returned,reduced?850:5850);
   }
 
@@ -202,8 +202,10 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     potatoResult(true);
   }
   function potatoResult(animate=false) {
-    const {free,item,outcome}=run.potato;
-    const lines=free?["呃，吉米，這個傢伙沒有錢", "什麼？他剛剛把所有的錢都給了我們", "噢！該死！你知道嗎，夥計？我決定免費給你這顆馬鈴薯！", "您以0顆寶石成功拯救了一顆馬鈴薯"]:
+    const {free,item,outcome,before}=run.potato;
+    const broke=outcome==="fries"&&before===0;
+    const lines=broke?["噢！該死！吉米，這個傢伙一顆寶石都沒有！", "他為了保住他的0顆寶石，放棄了這顆馬鈴薯？", "這是我見過最瘋狂的財務決定，夥計", "神聖的大便！它現在是薯條了！", finaleCollections.fries.summary]:
+      free?["呃，吉米，這個傢伙沒有錢", "什麼？他剛剛把所有的錢都給了我們", "噢！該死！你知道嗎，夥計？我決定免費給你這顆馬鈴薯！", "您以0顆寶石成功拯救了一顆馬鈴薯"]:
       outcome==="saved"?["天啊吉米！這個傢伙為了一顆馬鈴薯放棄了他的全部財產！", "這絕對是我們做過最瘋狂的挑戰之一！", "嘿，夥計，你不打算對他說些什麼嗎？", "噢！該死，我忘了它是一顆馬鈴薯", "您成功拯救了一顆市值約12元的馬鈴薯"]:
       ["噢！該死！他選擇了錢！", "吉米，我們真的要這麼做嗎？", "我們別無選擇，夥計", "神聖的大便！它現在是薯條了！", finaleCollections.fries.summary];
     const frying=animate&&item==="fries";
@@ -229,6 +231,8 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     const savedTime=data.seconds;
     let start=null,letter=0;
     let recent=[],locked=false,idleTimer=0;
+    // 沒連點也沒關係：畫面出現 30 秒後，下一次點擊就直接殺出來
+    const patienceAt=performance.now()+30000;
     const track=new Audio(path+"gangnam.mp3");
     track.preload="auto";
     function waitForIdle(){
@@ -238,7 +242,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
         if(locked)return;
         if(!document.hidden&&!muted)sound("villager.mp3",.63);
         waitForIdle();
-      },2000);
+      },5000);
     }
 
     function launch(auto=false) {
@@ -264,7 +268,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
       recent.push(now);
       data.peak=Math.max(data.peak,recent.filter(time=>now-time<=1000).length);
       launch();
-      if(recent.length>=5||data.presses>=9)frenzy();
+      if(recent.length>=5||data.presses>=9||now>=patienceAt)frenzy();
       else waitForIdle();
       save();
     }
