@@ -76,8 +76,59 @@ const retakeBirthday={
  ],
 };
 
+// 全家那題只放部分句子時的評語，越前面越優先
+function checkoutPartialReply(tiles, answer) {
+  const count = tile => answer.filter(item => item === tile).length;
+  const has = index => count(tiles[index]) > 0;
+  const only = index => answer.length === count(tiles[index]);
+  const beeps = count("逼");
+  if (answer.length === 1 || only(5)) {
+    if (has(0)) return "您已完成教育訓練中最真實的部分，門市表示可以理解";
+    if (has(1)) return "客人走進了商店，然後就沒有然後了";
+    if (has(2)) return "您成功把自己訓練成一扇自動門";
+    if (has(3)) return "您已掌握本門市最常使用的一句話，其他的交給緣分";
+    if (has(4) || has(6)) return "您拿起了商品，然後跟客人一起站在原地";
+    if (beeps) return beeps > 1 ? "您逼了兩聲，但沒有任何商品，收銀機正在懷疑人生" : "您只逼了一聲，收銀機已將您登記為一項商品";
+    if (has(8)) return "您只問了有沒有會員，客人到現在還在等下一句";
+    if (has(9)) return "您輸入了一支手機號碼，我們不確定是誰的";
+    if (has(10)) return "客人按了確認，但他不知道自己確認了什麼";
+    if (has(11)) return "發票已經存好了，雖然沒有任何東西被買走";
+    if (has(12)) return "您直接報了價格，客人還沒拿任何東西就欠了四十九元";
+    if (has(13)) return "您收下了一百元，然後就沒有然後了，客人正在考慮報警";
+    if (has(14)) return "您按下了結帳，收銀機現在只收到您的決心";
+    if (has(15)) return "您從收銀盤撈出了51元，請問這是要給誰的";
+    if (has(16)) return "您用雙手遞出了空氣，非常有禮貌";
+    if (has(17)) return "您只說了謝謝，客人到現在還不知道自己謝了什麼";
+  }
+  if (!has(0) && answer.length === tiles.length - 1) return "您決定好好上完這堂課，我們有點感動";
+  if (has(0) && answer.length <= 3) return "您很快就決定不上這個破課了，這份果斷值得嘉許";
+  if (has(13) && !has(15)) return "您收了客人的一百元，沒有找錢，門市本月業績將大幅成長";
+  if (has(15) && !has(13)) return "您把錢給了客人，但沒有收他的錢，本月虧損由您負責";
+  if ((has(4) || has(6)) && !beeps) return "您沒有掃描任何商品，這筆交易在系統裡不存在";
+  if (beeps && !has(4) && !has(6)) return "您掃描了空氣，本門市暫時無法替空氣開立發票";
+  if (!has(3) && !has(17)) return "您全程沒有打招呼也沒有道謝，效率很高，態度有待加強";
+  if (!has(8) && !has(9) && !has(10)) return "您跳過了會員流程，客人的點數我們先收下了";
+  if (!has(12)) return "您沒有告訴客人要付多少錢，結帳全憑客人的良心";
+  if (answer.length <= tiles.length / 2) return "您只做了一半不到的流程，剩下的交給下一位店員";
+  return "您漏掉了幾個步驟，客人沒有發現，但我們發現了";
+}
+
+// 全部放完，而且有七成以上的句子前後順序正確，就算全對
+// 用最長共同子序列計算：照正確順序排下來的句子最多有幾句
+function checkoutMostlyRight(tiles, answer) {
+  if (!Array.isArray(answer) || answer.length < tiles.length) return false;
+  let row = new Array(answer.length + 1).fill(0);
+  for (const tile of tiles) {
+    const next = [0];
+    for (let j = 0; j < answer.length; j++) next.push(tile === answer[j] ? row[j] + 1 : Math.max(row[j + 1], next[j]));
+    row = next;
+  }
+  return row[answer.length] >= tiles.length * 0.7;
+}
+
 function checkoutReply(tiles, answer) {
-  if (answer.every((tile, i) => tile === tiles[i])) return "正確，您已具備部分勞動能力";
+  if (answer.length < tiles.length) return checkoutPartialReply(tiles, answer);
+  if (checkoutMostlyRight(tiles, answer)) return "正確，您已具備部分勞動能力";
   const at=index=>answer.indexOf(tiles[index]);
   const firstBeep=at(5),lastBeep=answer.lastIndexOf("逼");
   if(at(17)===0)return "您似乎非常希望這位顧客離開";

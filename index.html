@@ -1680,7 +1680,7 @@ const R={
    });
    upd();
   };
-  cur={ready:()=>used.length===tiles.length,res:()=>{
+  cur={ready:()=>checkout?used.length>0:used.length===tiles.length,res:()=>{
    const answer=used.map(i=>tiles[i]);
    record.answer=answer;
    if(checkout){

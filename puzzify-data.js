@@ -42,6 +42,8 @@ const puzzifySignals={
  retirement:[[-3,3,-2,-1,-2],[2,1,-2,2,3],[-1,0,3,0,1],[3,-2,0,2,-2]],
  grandma:[[-2,0,0,0,1],[2,-2,2,1,1],[2,1,1,2,-1],[3,-1,-2,2,1]],
  fill:[[3,-1,-1,1,3],[1,-2,3,1,2],[2,0,-2,2,1],[-2,0,2,-1,-1]],
+ // 全家：七成以上排對、全部放但順序不同、很快就不上這個破課、只放了部分
+ checkout:[[-2,0,1,0,2],[2,0,0,1,1],[1,-2,2,-2,1],[0,1,null,-2,-2]],
  match:[[0,3,-1,3,0],[0,-1,3,-1,1],[1,0,-1,1,-1],[-2,0,2,0,2],[2,1,-2,1,-1]],
  handwriting:[[null,1,null,-3,-2],[null,0,null,2,3]],
  reading:[[-3,1,null,-1,1],[0,2,null,1,-1],[1,3,null,2,2],[3,-2,null,1,-2]],
@@ -77,7 +79,7 @@ function puzzifyScore(groups) {
 }
 
 // Calibrated with both birthday variants under the random-answer model.
-const puzzifyDistanceOffsets=[-475,-1413,85,-609,885,-175,-81,39,-470,-656,1185,719,580,880,-495];
+const puzzifyDistanceOffsets=[-601,-1329,57,-564,837,-100,106,-43,-365,-388,1276,754,411,566,-624];
 function puzzifyWinner(scores) {
  return puzzifyPeople.map((person,index)=>({index,distance:person.score.reduce((sum,ideal,i)=>sum+(ideal-scores[i])**2,0)-puzzifyDistanceOffsets[index]}))
   .sort((a,b)=>a.distance-b.distance||a.index-b.index)[0].index;
@@ -88,9 +90,11 @@ function puzzifyGroups(state) {
  const option=(list,question,result)=>puzzifyCalibrated[list][question.options.findIndex(([label])=>label===result)];
  const arrangement=Array.isArray(one.grandma?.answer)?one.grandma.answer.join(""):"";
  const grandmother=Object.keys(unitOneQuestions[2].replies).indexOf(arrangement);
+ const checkoutTiles=unitOneQuestions.find(question=>question.id==="checkout")?.tiles||[],cart=one.checkout?.answer;
+ const checkoutKind=!Array.isArray(cart)||!cart.length?-1:cart.length>=checkoutTiles.length?(checkoutMostlyRight(checkoutTiles,cart)?0:1):cart.includes(checkoutTiles[0])&&cart.length<=3?2:3;
  const matched=unitTwoQuestions[0].right.indexOf(two.match?.pairs?.find(([name])=>name==="您")?.[1]);
  return [
-  [option(one.birthday?.variant==="social"?"birthdaySocial":"birthday",one.birthday?.variant==="social"?retakeBirthday:unitOneQuestions[0],one.birthday?.answer),option("retirement",unitOneQuestions[1],one.retirement?.answer),puzzifyCalibrated.grandma[grandmother],option("fill",unitOneQuestions[3],one.fill?.answer)],
+  [option(one.birthday?.variant==="social"?"birthdaySocial":"birthday",one.birthday?.variant==="social"?retakeBirthday:unitOneQuestions[0],one.birthday?.answer),option("retirement",unitOneQuestions[1],one.retirement?.answer),puzzifyCalibrated.grandma[grandmother],option("fill",unitOneQuestions[3],one.fill?.answer),puzzifyCalibrated.checkout[checkoutKind]],
   [puzzifyCalibrated.match[matched],Number.isFinite(two.handwriting?.strokes)?puzzifyCalibrated.handwriting[Number(two.handwriting.strokes>0)]:null,option("reading",unitTwoQuestions[2],two.reading?.answer),option("gift",unitTwoQuestions[3],two.gift?.answer)],
   [puzzifyCalibrated.storyOne[story[0]?.answer],puzzifyCalibrated.storyTwo[story[1]?.answer],puzzifyCalibrated.storyThree[story[2]?.answer]],
   [puzzifyCalibrated.chair[boss.chair?.pick],puzzifyCalibrated.double[boss.double?Number(boss.double.choice==="doubled"):-1],puzzifyCalibrated.potato[boss.potato?Number(boss.potato.outcome==="saved"):-1],puzzifyCalibrated.ad[boss.ad?.entered?0:boss.ad?.declined?1:-1]],
