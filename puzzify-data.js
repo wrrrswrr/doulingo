@@ -167,7 +167,7 @@ function createPuzzify(state,previewScores) {
  if(relationship||partner)flash.push({kind:"love",label:"年度感情狀況",title:relationship||`您把自己與${partner}配成一組`,detail:relationship&&partner?[`配對題中，您選擇了${partner}`]:[],note:"本平台未取得任何婚姻相關資格"});
  flash.push({kind:"money",label:"年度財務報告",title:"年度最大受益人：您的祖母",rows:[metric("最高寶石餘額",ledger.peak??state.gems??0),metric("累積獲得寶石",ledger.earned||0),metric("商店支出",ledger.shop||0),metric("送給下一位玩家",boss.double?.sent||0),metric("馬鈴薯相關支出",boss.potato?.cost||0),["實際美元所得","$0"],["實際支付金額","$0"]],detail:[boss.ad?.entered?"您曾經距離成為一位百萬富翁非常接近":"您今年成功保留了全部不存在的美元"],note:ledger.historical?"部分財務數字來自更新前可追溯的紀錄":null});
  if(rhythm)flash.push({kind:"special",label:"年度特殊紀錄",title:`累積功德 ${puzzifyNumber(rhythm.points||0)}`,rows:[metric("木魚敲擊",rhythm.taps||0),["音遊命中率",`${rhythm.accuracy||0}%`]],detail:[rhythm.win?"來世安排：地獄入場資格已取消":"來世安排：地獄入場資格已確認"]});
- else if(one.retirement?.plays?.wood||boss.chair?.pick===3)flash.push({kind:"special",label:"年度特殊紀錄",title:"來源不明的木魚聲",detail:["您曾觸發來源不明的木魚聲", "我們尚未對此進行進一步研究"]});
+ else if(one.retirement?.plays?.wood)flash.push({kind:"special",label:"年度特殊紀錄",title:"來源不明的木魚聲",detail:["您曾觸發來源不明的木魚聲", "我們尚未對此進行進一步研究"]});
  else if(two.reading?.result)flash.push({kind:"special",label:"年度特殊紀錄",title:"年度閱讀時間",detail:[`您在黃氏兄弟相關文章停留了 ${two.reading.readingSeconds||0} 秒`]});
  flash.push(
   {kind:"aura",label:"年度氣場",title:person.aura,detail:[`您帶著${person.aura.replace(" × ","和")}進入了本次年度回顧`]},

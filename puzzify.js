@@ -143,11 +143,25 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
  }
 
  // 手機優先用系統分享選單（可選「儲存影像／儲存影片」存進相簿）；
- // App 內建瀏覽器（IG、FB、LINE、Threads…）的下載連結通常沒有作用，改為提示或長按儲存。
- const inAppBrowser=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Threads|Barcelona|MicroMessenger|KAKAOTALK|TikTok|musical_ly|BytedanceWebview|Twitter|Snapchat|Pinterest|DcardApp/i.test(navigator.userAgent);
+ // App 內建瀏覽器（IG、FB、LINE、Threads…）不能下載也不能長按儲存，
+ // 改成帶著存檔跳到手機瀏覽器，在那邊下載。
+ const inAppBrowser=saveTransfer.inApp;
  const touchDevice=matchMedia("(pointer:coarse)").matches;
  const canShareFile=file=>{try{return touchDevice&&!!navigator.canShare?.({files:[file]})}catch{return false}};
  const shareFile=file=>navigator.share({files:[file]});
+ let transfer=null;
+
+ function offerBrowser(){
+  const node=root.querySelector(".recap-status");
+  if(!node)return;
+  transfer??=saveTransfer.prepare({to:"recap"});
+  const button=document.createElement("button");
+  button.type="button";button.className="recap-share";button.textContent="用瀏覽器開啟";
+  button.onclick=()=>saveTransfer.openExternal(transfer,text=>status(text));
+  node.hidden=false;
+  node.replaceChildren("App 內建瀏覽器無法下載。改用手機瀏覽器開啟，進度會一起帶過去 ",button);
+ }
+ const inAppCannotShare=type=>inAppBrowser&&!canShareFile(new File([""],"probe",{type}));
 
  function offerShare(file,label){
   status("");
@@ -157,16 +171,6 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   button.type="button";button.className="recap-share";button.textContent=`儲存${label}`;
   button.onclick=()=>shareFile(file).then(()=>status(`已開啟分享選單，選「儲存」即可存進相簿`)).catch(error=>{if(error.name!=="AbortError")status(`無法開啟分享選單，${inAppBrowser?"請改用手機瀏覽器開啟本頁":"請再試一次"}`)});
   node.replaceChildren(`${label}已準備好 `,button);
- }
-
- function showLongPressSave(url){
-  root.querySelector(".recap-save-sheet")?.remove();
-  const sheet=document.createElement("div");
-  sheet.className="recap-save-sheet";
-  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label","儲存人格圖");
-  sheet.innerHTML=`<img src="${url}" alt="年度人格圖"><p>長按圖片即可儲存到相簿</p><button type="button">關閉</button>`;
-  sheet.querySelector("button").onclick=()=>sheet.remove();
-  root.firstElementChild.append(sheet);
  }
 
  async function deliver(blob,name,label,{immediate=false}={}){
@@ -179,20 +183,14 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
    offerShare(file,label);
    return;
   }
-  if(inAppBrowser){
-   if(blob.type.startsWith("image/")){
-    const url=URL.createObjectURL(blob);urls.add(url);
-    showLongPressSave(url);
-    status("App 內建瀏覽器無法直接下載，請長按圖片儲存");
-   }else status("這個 App 的內建瀏覽器無法下載影片，請點右上角「⋯」選「在瀏覽器中開啟」後再下載");
-   return;
-  }
+  if(inAppBrowser){offerBrowser();return}
   const url=download(blob,name);
   if(blob.type.startsWith("image/"))status("PNG 已準備好",url);
   else status(`影片已下載（${name.split(".").pop().toUpperCase()}）`);
  }
 
  async function saveImage(){
+  if(inAppCannotShare("image/png")){offerBrowser();return}
   try{
    await fontsReady;
    const blob=await puzzifyBlob(puzzifyCanvas(null,data));
@@ -203,10 +201,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
 
  async function saveVideo(button){
   if(recording)return;
-  if(inAppBrowser&&!canShareFile(new File([""],"probe.mp4",{type:"video/mp4"}))){
-   status("這個 App 的內建瀏覽器無法下載影片，請點右上角「⋯」選「在瀏覽器中開啟」後再下載");
-   return;
-  }
+  if(inAppCannotShare("video/mp4")){offerBrowser();return}
   recording=true;button.disabled=true;
   button.textContent="讀取配樂…";
   try{
@@ -240,7 +235,7 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   onPosition(index);
   updateButton();
   if(fontsPaintable)paint(index,0,motion);
-  if(summary){onFinish();return}
+  if(summary){onFinish();if(inAppBrowser){transfer=null;offerBrowser()}return}
   const fill=root.querySelector(".recap-bar .current");
   const length=card.kind==="person"?10800:Math.min(8800,5200+((card.rows?.length||0)+(card.detail?.length||0))*550);
   const tick=now=>{
@@ -323,7 +318,8 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   paint(index,elapsed/1000,motion,true);
  });
  return ()=>{
-  full.pause();clip.pause();abort.abort();cancelAnimationFrame(clock);cancelAnimationFrame(fadeFrame);
+  full.pause();clip.pause();abort.abort();cancelAnimationFrame(clock);
+  saveTransfer.restoreURL();cancelAnimationFrame(fadeFrame);
   root.removeEventListener("click",activate);
   root.removeEventListener("pointerdown",pointerDown);
   root.removeEventListener("pointerup",pointerUp);

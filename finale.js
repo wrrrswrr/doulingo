@@ -133,8 +133,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     if(animate){
       effects.coin();
       if(pick===1)playEffect("sixtySeven");
-      if(pick===3)later(()=>playEffect("wood"),560);
-      later(effects.jackpot,pick===3?1300:450);
+      later(effects.jackpot,450);
     }
   }
   function playEffect(file) {
