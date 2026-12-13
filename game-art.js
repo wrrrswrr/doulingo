@@ -57,30 +57,30 @@ function balancedCopy(text,{literal=false}={}){
  }).join("");
 }
 
+// 斷行規則套用到畫面上所有「只有純文字」的元素，不限特定標籤或 class
 function watchSystemCopy(root){
- const selector="h1,h2,h3,p,.hd,.tile2 b,.toast,.story-choice";
- const excluded=".story-dialogue-text,.story-announcement,.visually-hidden,[data-literal-copy]";
+ const excluded=".story-dialogue-text,.story-announcement,.visually-hidden,[data-literal-copy],.keep-together,svg,script,style,textarea,option,title";
  function format(node){
-  if(node.childElementCount||node.closest(excluded)||!/[\p{Script=Han}]/u.test(node.textContent))return;
+  if(node.nodeType!==Node.ELEMENT_NODE||node.childElementCount||node.closest(excluded)||!/[\p{Script=Han}]/u.test(node.textContent))return;
   const html=balancedCopy(node.textContent);
   if(html!==node.innerHTML)node.innerHTML=html;
  }
+ const formatTree=node=>{
+  if(node.nodeType!==Node.ELEMENT_NODE)return;
+  format(node);
+  node.querySelectorAll("*").forEach(format);
+ };
  const observer=new MutationObserver(changes=>{
   const pending=new Set();
   for(const change of changes){
    const element=change.target.nodeType===Node.ELEMENT_NODE?change.target:change.target.parentElement;
-   const parent=element?.closest(selector);
-   if(parent)pending.add(parent);
-   for(const node of change.addedNodes){
-    if(node.nodeType!==Node.ELEMENT_NODE)continue;
-    if(node.matches(selector))pending.add(node);
-    node.querySelectorAll(selector).forEach(child=>pending.add(child));
-   }
+   if(element)pending.add(element);
+   for(const node of change.addedNodes)if(node.nodeType===Node.ELEMENT_NODE)pending.add(node);
   }
-  for(const node of pending)if(root.contains(node))format(node);
+  for(const node of pending)if(root.contains(node))formatTree(node);
  });
  observer.observe(root,{subtree:true,childList:true,characterData:true});
- root.querySelectorAll(selector).forEach(format);
+ formatTree(root);
 }
 
 const fishSilhouette=`<path d="M47 145C63 104 85 64 124 56C154 51 179 66 191 86C193 89 191 92 187 93C156 102 124 111 98 116C88 119 83 122 81 129C79 137 84 142 90 142C94 142 95 136 103 132C129 117 160 103 187 97C201 92 204 110 204 122C204 159 166 184 123 185C102 185 83 180 67 171C58 166 54 176 46 175C38 174 42 168 44 165C41 164 35 162 37 155C38 151 41 148 47 145Z" fill="#ffb656"/>`;

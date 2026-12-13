@@ -835,7 +835,7 @@ function learn(){
  if(!S.welcome){
   $("map-scenery").hidden=true;
   $("phone").classList.add("onboarding");
-  $("view").innerHTML=`<section class="welcome"><header class="welcome-wordmark">Doulingo</header><div class="welcome-puzz"><i></i><i></i><i></i>${M("normal")}</div><div class="welcome-copy"><h1>歡迎加入</h1><p>您即將開始一段具有<span class="welcome-meaning">教育意義</span>的旅程</p><p class="welcome-note">教育意義目前仍在確認中</p></div><button class="btn w" id="welcome-start">開始學習</button></section>`;
+  $("view").innerHTML=`<section class="welcome"><header class="welcome-wordmark">Doulingo</header><div class="welcome-puzz"><i></i><i></i><i></i>${M("normal")}</div><div class="welcome-copy"><h1>歡迎加入</h1><p><span class="keep-together">您即將開始</span>一段具有<span class="keep-together"><span class="welcome-meaning">教育意義</span>的旅程</span></p><p class="welcome-note">教育意義目前仍在確認中</p></div><button class="btn w" id="welcome-start">開始學習</button></section>`;
   $("welcome-start").onclick=()=>{
    S.welcome=true;save();
    if(route()!=="learn")location.hash="learn";
@@ -1123,7 +1123,7 @@ function shop(){
  <nav class="side-catalog-nav" aria-label="商品分類">${catalog.map(({title,i})=>`<button type="button" data-aisle="${i}">${title}</button>`).join("")}</nav>
  ${catalog.map(({title,color,i,items})=>`<section class="side-catalog-section" id="aisle-${i}" style="--section-ink:${color}"><h2>${title}</h2>${items.map(item=>{
   const n=S.bag?.[item.id]||0,ownedBackdrop=item.id==="fakeBackdrop"&&n>0;
-  return `<div class="item"><div class="art" aria-hidden="true">${item.ic}</div><div class="txt"><h3>${item.t}</h3><p>${item.d}${n?`<br>已擁有 ${ownedBackdrop?1:n} 個`:""}</p></div><button type="button" class="price" data-b="${item.id}" aria-label="${ownedBackdrop?"套用背景":`購買${item.t}，${item.p} 顆寶石`}">${ownedBackdrop?"使用":I.gem+item.p.toLocaleString("zh-TW")}</button></div>`;
+  return `<div class="item"><div class="art" aria-hidden="true">${item.ic}</div><div class="txt"><h3>${item.t}</h3><p><span style="display:block">${item.d}</span>${n?`<span style="display:block">已擁有 ${ownedBackdrop?1:n} 個</span>`:""}</p></div><button type="button" class="price" data-b="${item.id}" aria-label="${ownedBackdrop?"套用背景":`購買${item.t}，${item.p} 顆寶石`}">${ownedBackdrop?"使用":I.gem+item.p.toLocaleString("zh-TW")}</button></div>`;
  }).join("")}</section>`).join("")}<p class="side-note">商品使用遊戲內寶石購買，無真實貨幣價值。</p><a class="lnk" href="#super">查看會員方案</a></div>`;
  $("view").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>buy(shopItems.find(item=>item.id===b.dataset.b)));
  $("view").querySelectorAll("[data-aisle]").forEach(b=>b.onclick=()=>{
@@ -1149,7 +1149,7 @@ function buy(it){
   const scene=document.createElement("div");scene.className="side-store-show";
   scene.style.setProperty("--scenery",mapBackdrops[S.backdropHeld][1]);
   scene.setAttribute("role","status");
-  scene.innerHTML=`${backdropArt(S.backdropHeld)}<strong>我們保證<br>這個背景是真的</strong>`;
+  scene.innerHTML=`${backdropArt(S.backdropHeld)}<strong>我們保證這個<br>背景是真的</strong>`;
   $("phone").append(scene);setTimeout(()=>scene.remove(),motionReduced()?1100:2100);
   return;
  }
@@ -1460,7 +1460,7 @@ const R={
    if(space){loveProgress().atmosphere=true;unlockAchievement("atmosphere")}
    return {fb:space?"配對結果已記錄":"我們非常滿意這次的配對結果",effect:space?"space":null};
   }};
-  const button=(side,member,text)=>`<button class="mt" data-side="${side}" data-member="${member}" data-label="${text}" aria-pressed="false"><span class="pair-id" aria-hidden="true" hidden></span>${text}</button>`;
+  const button=(side,member,text)=>`<button class="mt" data-side="${side}" data-member="${member}" data-label="${text}" aria-pressed="false"><span class="pair-id" aria-hidden="true" hidden></span><span>${text}</span></button>`;
   return [`<p class="love-intro">本單元將協助您建立良好的人際關係</p><div class="mtx love-match"><div>${q.left.map((s,i)=>button("left",i,s)).join("")}</div><div>${right.map(i=>button("right",i,q.right[i])).join("")}</div></div><p class="love-pair-note" id="love-pair-note" role="status"></p>`,bind];
  },
  loveWrite(q){

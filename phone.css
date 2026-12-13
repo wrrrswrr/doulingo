@@ -57,6 +57,9 @@ body{display:grid;place-items:center;background:transparent}
 .puzz-costume>svg.m,.puzzify-retired>svg.m{display:block;width:100%;height:auto}
 .puzz-costume .costume-art{pointer-events:none}
 :is(.outfit-heart,.outfit-shadow,.outfit-shades,.outfit-host) .eyes{visibility:hidden}
+/* 無高光的眼睛仍保留原本的眼白，只換掉瞳孔；眼白不跟著眨眼 */
+.outfit-shadow .eyes{animation:none}
+.outfit-shadow .eyes>path:first-child{visibility:visible}
 .outfit-shades.peek .eyes{visibility:visible}
 .puzz-shades{transition:transform .28s ease;transform-origin:center}
 .outfit-shades.peek .puzz-shades{transform:translateY(166px) rotate(-9deg)}

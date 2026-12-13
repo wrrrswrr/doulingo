@@ -190,7 +190,13 @@ function mountPuzzify(root,data,{position,muted,firstView,onPosition,onFinish,ex
   button.type="button";button.className="recap-share";button.textContent="用瀏覽器開啟";
   button.onclick=()=>saveTransfer.openExternal(transfer,text=>status(text));
   node.hidden=false;
-  node.replaceChildren("App 內建瀏覽器無法下載。改用手機瀏覽器開啟，進度會一起帶過去 ",button);
+  const lines=["App 內建瀏覽器無法下載","改用手機瀏覽器開啟，進度會一起帶過去"].map(text=>{
+   const line=document.createElement("span");
+   line.style.display="block";line.innerHTML=balancedCopy(text);
+   return line;
+  });
+  button.style.marginTop="6px";
+  node.replaceChildren(...lines,button);
  }
  const inAppCannotShare=type=>inAppBrowser&&!canShareFile(new File([""],"probe",{type}));
 
