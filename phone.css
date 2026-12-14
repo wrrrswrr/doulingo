@@ -18,9 +18,8 @@ body{display:grid;place-items:center;background:transparent}
 .phone-shell button,.phone-shell a{touch-action:manipulation}
 .phone-shell button:focus-visible,.phone-shell a:focus-visible{outline-offset:-3px}
 .phone-shell :is(h1,h2,h3,p,.hd,.story-choice){line-break:strict;text-wrap:pretty}
-.phone-shell :is(h1,h2,h3,.story-red-lines p,.love-prompt){text-wrap:balance}
-/* galgame 台詞不套用斷行規則，照一般方式排到行尾再換行 */
-.phone-shell :is(.story-dialogue-text,.story-red-lines p){text-wrap:wrap}
+.phone-shell :is(h1,h2,h3,.love-prompt){text-wrap:balance}
+.phone-shell :is(.story-dialogue-text,.story-red-lines p,.story-end-copy p){white-space:pre-line;text-wrap:wrap;line-break:auto}
 .phone-shell .main{
  position:absolute;inset:0 0 var(--tab-height);margin:0;max-width:none;min-height:0;
  display:block;padding:0;overflow:hidden auto;overscroll-behavior:contain;scroll-padding-top:var(--status-height);

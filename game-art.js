@@ -11,7 +11,9 @@ function systemCopy(text){
 }
 
 function copyChunks(text){
+ text=String(text).replace(/\s*\r?\n\s*/gu," ");
  const characters=Array.from(text),letters=[];
+ const counts=[0];
  const joined=new Set();
  const keep=(from,to)=>{
   for(let i=from+1;i<to;i++)joined.add(i);
@@ -22,12 +24,7 @@ function copyChunks(text){
   if(/[「『【《〈（(]/u.test(char))joined.add(i+1);
   if(char==="的"&&/\p{Script=Han}/u.test(characters[i-1]||""))joined.add(i);
   if(/[，、,！？!?]/u.test(char)&&letters.length>=2)keep(letters.at(-2),i+1);
- }
- if(letters.length&&letters.length<10){
-  keep(0,characters.length);
- }else if(letters.length>=10){
-  keep(0,letters[4]+1);
-  keep(letters.at(-5),characters.length);
+  counts.push(letters.length);
  }
  const keepRuns=[
   /[A-Za-z0-9]+(?:[.,'’:/-][A-Za-z0-9]+)*|ㄏㄐㄌㄧ|別無選擇|∪･ω･∪♥/gu,
@@ -40,10 +37,23 @@ function copyChunks(text){
   }
  }
  const chunks=[];
- for(const [i,char] of characters.entries()){
-  if(i&&joined.has(i))chunks[chunks.length-1]+=char;
-  else chunks.push(char);
+ let start=0;
+ // 每個可換行的片段至少五個字，前後的標點不計入字數
+ while(letters.length-counts[start]>=10){
+  const remaining=letters.length-counts[start];
+  const target=counts[start]+remaining/Math.floor(remaining/5);
+  let boundary=-1,cost=Infinity;
+  for(let end=start+1;end<characters.length;end++){
+   if(counts[end]>letters.length-5)break;
+   if(counts[end]-counts[start]<5||joined.has(end)||/\s/u.test(characters[end-1]))continue;
+   const difference=Math.abs(counts[end]-target)-(/[，、,！？!?]/u.test(characters[end-1])?.25:0);
+   if(difference<cost){boundary=end;cost=difference}
+  }
+  if(boundary===-1)break;
+  chunks.push(characters.slice(start,boundary).join(""));
+  start=boundary;
  }
+ if(start<characters.length)chunks.push(characters.slice(start).join(""));
  return chunks;
 }
 
@@ -55,15 +65,15 @@ function balancedCopy(text,{literal=false}={}){
   const html=escapeGameCopy(chunk);
   // 用自訂標籤而不是 span，避免被「某元素裡的 span」這類樣式規則誤套
   return chunk.length>1?`<copy-chunk class="keep-together">${html}</copy-chunk>`:html;
- }).join("");
+ }).join("<wbr>");
 }
 
 // 斷行規則套用到畫面上所有「只有純文字」的元素，不限特定標籤或 class
 function watchSystemCopy(root){
- const excluded=".story-dialogue-text,.story-announcement,.visually-hidden,[data-literal-copy],.keep-together,svg,script,style,textarea,option,title";
+ const excluded="[data-natural-copy],.story-announcement,.visually-hidden,.keep-together,svg,script,style,textarea,option,title";
  function format(node){
   if(node.nodeType!==Node.ELEMENT_NODE||node.childElementCount||node.closest(excluded)||!/[\p{Script=Han}]/u.test(node.textContent))return;
-  const html=balancedCopy(node.textContent);
+  const html=balancedCopy(node.textContent,{literal:!!node.closest("[data-literal-copy]")});
   if(html!==node.innerHTML)node.innerHTML=html;
  }
  const formatTree=node=>{

@@ -78,8 +78,8 @@ function puzzifyPaint(canvas,card,data,animate=1) {
  const type=(text,x,y,size,color=ink,weight=750,width=w)=>{ctx.font=`${weight} ${size}px ${puzzifyFont}`;ctx.fillStyle=color;ctx.fillText(text,x,y,width)};
  function fitLines(text,size,width,limit,weight){
   ctx.font=`${weight} ${size}px ${puzzifyFont}`;
-  if(limit===1)return [String(text)];
-  const words=copyChunks(String(text));
+  if(limit===1)return [systemCopy(text)];
+  const words=copyChunks(systemCopy(text));
   const lines=[];let line="";
   for(const word of words){
    if(line&&ctx.measureText(line+word).width>width){lines.push(line.trimEnd());line=""}
@@ -89,7 +89,6 @@ function puzzifyPaint(canvas,card,data,animate=1) {
   const fitted=lines.slice(0,limit);
   if(lines.length>limit){
    const last=limit-1;
-   while(fitted[last]&&ctx.measureText(fitted[last]+"…").width>width)fitted[last]=fitted[last].slice(0,-1);
    fitted[last]+="…";
   }
   return fitted;

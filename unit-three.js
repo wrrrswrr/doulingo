@@ -120,7 +120,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
     root.innerHTML='<section class="story-black" aria-label="結局"></section>';
     later(()=>{
       const ending=storyEndings[id];
-      root.innerHTML=`<section class="story-end" aria-label="嚴肅比心"><div class="story-end-content"><div class="story-end-copy"><p>${balancedCopy(ending.lines[0])}</p><p>${balancedCopy(ending.lines[1])}</p></div><div class="story-end-actions" inert><a href="${episodeTwo}" target="_blank" rel="noopener">觀看影片</a><a href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener">追蹤 IG</a><button class="story-primary" type="button" data-story-finish>繼續課程</button></div></div><img src="${path}puzz-heart.webp" alt="Puzz 嚴肅比心"></section>`;
+      root.innerHTML=`<section class="story-end" aria-label="嚴肅比心"><div class="story-end-content"><div class="story-end-copy" data-natural-copy>${ending.lines.map(line=>`<p>${escapeGameCopy(line)}</p>`).join("")}</div><div class="story-end-actions" inert><a href="${episodeTwo}" target="_blank" rel="noopener">觀看影片</a><a href="https://www.instagram.com/mbti_survivalguide/" target="_blank" rel="noopener">追蹤 IG</a><button class="story-primary" type="button" data-story-finish>繼續課程</button></div></div><img src="${path}puzz-heart.webp" alt="Puzz 嚴肅比心"></section>`;
       const picture=root.querySelector(".story-end img"),actions=root.querySelector(".story-end-actions");
       const showActions=()=>{if(actions.isConnected)actions.inert=false;stopEndingAudio()};
       const reveal=()=>{
@@ -147,7 +147,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
     resetTimers();
     music.pause();
     play(darkMusic);
-    root.innerHTML='<section class="story-black" aria-label="特別演出"><div class="story-red-lines" role="log" aria-live="polite" data-literal-copy></div><div class="story-red-actions"></div></section>';
+    root.innerHTML='<section class="story-black" aria-label="特別演出"><div class="story-red-lines" role="log" aria-live="polite" data-natural-copy></div><div class="story-red-actions"></div></section>';
     const log=root.querySelector(".story-red-lines"),actions=root.querySelector(".story-red-actions");
     const showResult=()=>{
       resetTimers();
@@ -166,7 +166,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
     function appendLine(i) {
       if(i===answer.red.length){showResult();return}
       const line=document.createElement("p");
-      line.innerHTML=answer.red[i].split("\n").map(escapeGameCopy).join("<br>");
+      line.textContent=answer.red[i];
       line.style.setProperty("--line-delay",`${i%3===1?.81:.48}s`);
       line.classList.toggle("story-red-emphasis",i===0||i===answer.red.length-1);
       log.append(line);
@@ -221,15 +221,15 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
       }
       current=line.text;
       announcement.textContent=`${name}，${current}`;
-      const characters=Array.from(current);
       text.textContent=motion?current:"";
       if(motion)return;
+      const characters=Array.from(current);
       let count=0;
       function type() {
         text.textContent=characters.slice(0,++count).join("");
         typing=count<characters.length?later(type,31):null;
       }
-      typing=later(type,31);
+      if(characters.length)typing=later(type,31);
     }
 
     button.onclick=()=>{
@@ -261,7 +261,7 @@ function mountStory(root, index, {muted, effectsMuted, playerName, resume, choos
   }
 
   if(resume?.ending&&storyEndings[resume.ending]){showEnding(resume.ending);return cleanup}
-  root.innerHTML=`<section class="story-scene" aria-label="${scene.title}"><div class="story-top"><span>${index+1} / ${storyScenes.length}</span></div><aside class="story-notice" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Zm5 10h4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b></b><small></small></div></aside><div class="story-portraits" role="img" aria-label="擬人 Puzz"></div><div class="story-panel"><div class="story-speaker">Puzz</div><p class="story-announcement" aria-live="polite" aria-atomic="true"></p><p class="story-dialogue-text" aria-hidden="true"></p><div class="story-actions"></div></div></section>`;
+  root.innerHTML=`<section class="story-scene" aria-label="${scene.title}"><div class="story-top"><span>${index+1} / ${storyScenes.length}</span></div><aside class="story-notice" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Zm5 10h4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b></b><small></small></div></aside><div class="story-portraits" role="img" aria-label="擬人 Puzz"></div><div class="story-panel"><div class="story-speaker">Puzz</div><p class="story-announcement" aria-live="polite" aria-atomic="true"></p><p class="story-dialogue-text" aria-hidden="true" data-natural-copy></p><div class="story-actions"></div></div></section>`;
   const portraitLayer=root.querySelector(".story-portraits");
   portraits=Object.fromEntries(["neutral","happy","cool","dark"].map(mood=>{
     let entry=storyPortraitCache[mood];

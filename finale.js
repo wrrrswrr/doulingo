@@ -67,7 +67,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
           return /\s/u.test(char)?char:`<span class="finale-letter" style="--letter-at:${at}ms">${escapeGameCopy(char)}</span>`;
         }).join("");
         return chunk.length>1?`<span class="keep-together">${letters}</span>`:letters;
-      }).join(""):balancedCopy(line);
+      }).join("<wbr>"):balancedCopy(line);
       elapsed+=132;
       if(spoken&&!reduced)typingEnd=elapsed+160;
       return `<p class="${kind}" style="--line-index:${index}">${text}</p>`;

@@ -469,6 +469,7 @@ body.rewind .main,body.rewind .bnav{animation:rw 1.4s ease-in-out}
 <script src="game-art.js"></script>
 <script src="unit-one.js"></script>
 <script src="unit-two.js"></script>
+<script src="handwriting.js"></script>
 <script src="unit-three.js"></script>
 <script src="gangnam-animation.js"></script>
 <script src="finale.js"></script>
@@ -756,6 +757,7 @@ const SFX=(()=>{let C=null,drone=null,bgm=null,bgmNoise=null;
   boing:()=>tone(180,.35,{v:.2,f2:760}),
   pop:()=>tone(300,.09,{v:.2,f2:950}),
   notice:()=>{tone(1047,.14,{type:"triangle",v:.16});tone(1568,.19,{type:"sine",v:.16,t:.08})},
+  swap:()=>{noise(.16,{v:.12,f:1400});tone(310,.18,{type:"triangle",v:.18,f2:660});tone(510,.14,{type:"triangle",v:.14,f2:260,t:.11})},
   paymentFailed:()=>{tone(466,.21,{type:"triangle",v:.18,f2:325});tone(220,.32,{type:"triangle",v:.16,t:.14,f2:160})},
   alarm:()=>{for(let i=0;i<8;i++)tone(i%2?1760:1320,.12,{type:"square",v:.05,t:i*.14})},
   rewind:()=>tone(1000,1.1,{type:"sawtooth",v:.05,f2:110}),
@@ -1503,52 +1505,91 @@ const R={
  loveMatch(q){
   const record=normalRecord(q.id);
   const right=shuffle(q.right.map((_,i)=>i)),pairs=new Map();
-  let left=null,partner=null;
-  const bind=()=>app.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{
-   if(state!=="ask")return;
-   const i=+b.dataset.member,isLeft=b.dataset.side==="left";
-   const matched=isLeft?(pairs.has(i)?i:undefined):[...pairs].find(([,p])=>p===i)?.[0];
-   if(matched!==undefined){
-    pairs.delete(matched);
-    left=isLeft?i:null;
-    partner=isLeft?null:i;
-    $("love-pair-note").textContent="已撤回配對";
-   }else if(isLeft)left=left===i?null:i;
-   else partner=partner===i?null:i;
-   if(matched===undefined&&left!==null&&partner!==null){
-    pairs.set(left,partner);
-    $("love-pair-note").textContent=q.replies[`${left}-${partner}`]||"配對成功";
-    SFX.ok();
-    left=partner=null;
-   }
+  let left=null,partner=null,swapped=false,gaveUp=false,swapping=false;
+  const note=text=>{$("love-pair-note").textContent=text};
+  const systemNotice=(title,detail)=>{
+   const el=$("love-system-notice");
+   el.classList.add("on");
+   el.firstElementChild.innerHTML=balancedCopy(title);
+   el.lastElementChild.innerHTML=balancedCopy(detail);
+   SFX.notice();
+  };
+  const pairedLeft=member=>[...pairs].find(([,p])=>p===member)?.[0];
+  const paint=(affected=[],phase="")=>{
    app.querySelectorAll("[data-side]").forEach(option=>{
     const side=option.dataset.side==="left",id=+option.dataset.member;
-    const color=side?(pairs.has(id)?id:undefined):[...pairs].find(([,p])=>p===id)?.[0];
+    const color=side?(pairs.has(id)?id:undefined):pairedLeft(id);
     const selected=(side?left:partner)===id;
-    option.className="mt"+(color!==undefined?` paired p${color}`:selected?" act":"");
+    option.className="mt"+(color!==undefined?` paired p${color}`:selected?" act":"")+(affected.includes((side?"L":"R")+id)?` ${phase}`:"");
     option.querySelector(".pair-id").textContent=color===undefined?"":color+1;
     option.querySelector(".pair-id").hidden=color===undefined;
     option.setAttribute("aria-label",color===undefined?option.dataset.label:`${option.dataset.label}，第 ${color+1} 組，點擊可撤回`);
     option.setAttribute("aria-pressed",selected||color!==undefined?"true":"false");
+    option.setAttribute("aria-disabled",String(swapping));
    });
-   const check=$("chk");
-   check.disabled=!cur.ready();
+   upd();
+  };
+  // 「您」和「系統」都配給別人時，系統會強制換一次：您配系統，原本的兩位配在一起
+  const trySwap=()=>{
+   if(swapped)return false;
+   const mine=pairs.get(0),theirs=pairedLeft(0);
+   if(mine===undefined||mine===0||theirs===undefined||theirs===0)return false;
+   swapped=swapping=true;
+   const affected=["L0",`L${theirs}`,"R0",`R${mine}`];
+   systemNotice("系統正在交換配對",`您與${q.right[mine]}、${q.left[theirs]}與系統`);
+   paint(affected,"system-pending");
+   LS.tm.push(setTimeout(()=>{
+    swapping=false;
+    pairs.set(0,0);pairs.set(theirs,mine);left=partner=null;
+    paint(affected,"system-swap");
+    SFX.swap();
+    systemNotice("系統已強制交換配對",`您已與系統配對，${q.left[theirs]}與${q.right[mine]}配成一組`);
+    note("");
+   },motionReduced()?350:750));
+   return true;
+  };
+  const bind=()=>app.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{
+   if(state!=="ask"||swapping)return;
+   const i=+b.dataset.member,isLeft=b.dataset.side==="left";
+   const matched=isLeft?(pairs.has(i)?i:undefined):pairedLeft(i);
+   if(matched!==undefined){
+    // 系統換過之後，「您」或「系統」被拆開就放棄
+    const giveUp=swapped&&!gaveUp&&matched===0&&pairs.get(0)===0;
+    pairs.delete(matched);
+    left=isLeft?i:null;
+    partner=isLeft?null:i;
+    if(giveUp){
+     gaveUp=true;
+     systemNotice("系統已停止自動配對","我們尊重您的決定，但系統大概會一直記得這件事");
+    }
+    note("已撤回配對");
+   }else if(isLeft)left=left===i?null:i;
+   else partner=partner===i?null:i;
+   if(matched===undefined&&left!==null&&partner!==null){
+    pairs.set(left,partner);
+    note(q.replies[`${left}-${partner}`]||"配對成功");
+    left=partner=null;
+    if(trySwap())return;
+    SFX.ok();
+   }
+   paint();
   });
-  cur={ready:()=>pairs.size===q.left.length,res:()=>{
+  cur={ready:()=>pairs.size===q.left.length&&!swapping,res:()=>{
    record.pairs=q.left.map((name,i)=>[name,q.right[pairs.get(i)]]);
    const space=pairs.get(0)!==0;
+   record.swap=swapped?(gaveUp?"reverted":"accepted"):null;
    if(space){loveProgress().atmosphere=true;unlockAchievement("atmosphere")}
-   return {fb:space?"配對結果已記錄":"我們非常滿意這次的配對結果",effect:space?"space":null};
+   return {fb:space?"配對結果已記錄":swapped&&!gaveUp?"本次配對由系統協助完成，我們非常滿意":"我們非常滿意這次的配對結果",effect:space?"space":null};
   }};
   const button=(side,member,text)=>`<button class="mt" data-side="${side}" data-member="${member}" data-label="${text}" aria-pressed="false"><span class="pair-id" aria-hidden="true" hidden></span><span>${text}</span></button>`;
-  return [`<p class="love-intro">本單元將協助您建立良好的人際關係</p><div class="mtx love-match"><div>${q.left.map((s,i)=>button("left",i,s)).join("")}</div><div>${right.map(i=>button("right",i,q.right[i])).join("")}</div></div><p class="love-pair-note" id="love-pair-note" role="status"></p>`,bind];
+  return [`<div class="love-match-intro"><p class="love-intro">本單元將協助您建立良好的人際關係</p><div class="love-system-notice" id="love-system-notice" role="status" aria-atomic="true"><strong></strong><span></span></div></div><div class="mtx love-match"><div>${q.left.map((s,i)=>button("left",i,s)).join("")}</div><div>${right.map(i=>button("right",i,q.right[i])).join("")}</div></div><p class="love-pair-note" id="love-pair-note" role="status"></p>`,bind];
  },
  loveWrite(q){
   const record=normalRecord(q.id);
   const glyph=gameGlyph;
-  let strokes=[],active=null,clears=0,seconds=0,total=0;
+  let strokes=[],active=null,clears=0,seconds=0,total=0,recognizerReady=false;
   const stop=()=>{if(active){seconds+=(performance.now()-active.start)/1000;active=null}};
-  cur={ready:()=>true,res:()=>{
+  cur={ready:()=>recognizerReady,res:()=>{
    stop();
    const points=strokes.flat();
    let length=0;
@@ -1564,12 +1605,9 @@ const R={
    }
    const stats={count:strokes.length,clears,seconds,coverage:cells.size/64,pathLength:length,
     span:points.length?Math.max(maxX-minX,maxY-minY):0,central:points.length?central/points.length:0};
-   stats.shape=handwritingShape(strokes);
-   if(!stats.shape){
-    stats.recognized=recognizedHanzi(strokes);
-    if(handwritingProfanity.has(stats.recognized))stats.shape="profanity";
-    if(stats.recognized)record.recognized=stats.recognized;
-   }
+   Object.assign(stats,classifyHandwriting(strokes));
+   if(stats.recognized)record.recognized=stats.recognized;
+   else delete record.recognized;
    record.shape=stats.shape||"writing";
    record.strokes=stats.count;
    record.totalStrokes=(record.totalStrokes||0)+total;
@@ -1586,7 +1624,6 @@ const R={
    return {fb:record.answer,extra:"本字書寫認證：已通過"};
   }};
   const bind=()=>{
-   loadHanziLookup();
    const canvas=$("love-canvas"),ctx=canvas.getContext("2d");
    const ink=getComputedStyle(canvas).color;
    ctx.scale(2,2);ctx.lineWidth=6;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=ink;ctx.fillStyle=ink;
@@ -1618,8 +1655,18 @@ const R={
    $("love-clear").onclick=()=>{
     stop();strokes=[];clears++;ctx.clearRect(0,0,300,300);
    };
-   $("chk").disabled=false;
-   $("chk").textContent="確認";
+   const check=$("chk");
+   check.textContent="載入辨識中…";
+   upd();
+   const enable=()=>{
+    if(!canvas.isConnected||state!=="ask")return;
+    recognizerReady=true;
+    check.textContent="確認";
+    upd();
+   };
+   const timeout=setTimeout(enable,8000);
+   LS.tm.push(timeout);
+   loadHanziLookup().then(()=>{clearTimeout(timeout);enable()});
   };
   return [`<div class="glyph-card">${glyph}<dl><dt>讀音 </dt><dd>ㄞˋ</dd><dt>部首 </dt><dd>心</dd><dt>總筆畫 </dt><dd>214 畫</dd><dt>字義 </dt><dd>對某個對象產生超出一般使用者服務範圍的情感</dd></dl></div><div class="love-board">${glyph}<canvas id="love-canvas" width="600" height="600" aria-label="在米字格內自由書寫"></canvas></div><div class="love-board-actions normal-tools"><button class="btn ghost" id="love-clear">清除筆跡</button></div>`,bind];
  },
@@ -1886,7 +1933,7 @@ function playAtmosphere(onFinish,{ticket=false}={}){
  layer.className=ticket?"love-space lifting ticket-flight":"love-space";
  layer.tabIndex=-1;
  layer.setAttribute("aria-label","大氣層");
- layer.innerHTML=`${atmosphereScenery()}<div class="space-puzz">${dressedPuzz(M,"space")}</div><div class="space-dialogue" role="status">${ticket?"已經到大氣層了":"竟然沒把您配對給系統"}</div>`;
+ layer.innerHTML=`${atmosphereScenery()}<div class="space-puzz">${dressedPuzz(M,"space")}</div><div class="space-dialogue" role="status" data-literal-copy>${ticket?"已經到大氣層了":"好吧，您果然還是沒跟系統配對。"}</div>`;
  $("L").appendChild(layer);
  layer.focus({preventScroll:true});
  const dialogue=layer.querySelector(".space-dialogue"),reduced=motionReduced(),timers=[];
