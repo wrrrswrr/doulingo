@@ -1,20 +1,67 @@
+@font-face{
+ font-family:"Reading Serif";src:url("assets/unit-two/reading-serif.woff2") format("woff2");font-style:normal;font-weight:900;font-display:swap;
+}
 .love-intro{font-size:14px;color:var(--mute);margin:0 0 8px}
 .love-match .mt.p4{background:light-dark(#ffdfed,#522d46)}
 .love-pair-note{margin:7px 0;color:var(--mute);font-size:13px}
 .love-prompt{font-size:16px;margin:0 0 9px;line-height:1.45;text-wrap:balance}
-.lesson #question-body.reading-question{display:flex;flex:1;flex-direction:column}
+.lesson #question-body.reading-question{display:flex;flex:1;flex-direction:column;animation:none}
 .reading-stage{flex:1;display:grid;place-items:center;min-height:8em;padding:12px 6px 26px}
-.reading-voice{width:100%;margin:0;text-align:center;font-size:clamp(23px,7.5cqw,35px);font-weight:900;line-height:1.48;text-wrap:balance}
-.reading-voice[data-tone="emphasis"]{font-size:clamp(25px,8.6cqw,39px);color:var(--selfg)}
-.reading-voice[data-tone="question"]{font-size:clamp(25px,8.3cqw,37px);color:var(--blue)}
-.reading-glyph{display:inline-block;animation:reading-enter .26s ease-out var(--reading-at) both}
-.reading-voice[data-tone="soft"] .reading-glyph{animation-name:reading-soft;animation-duration:.38s}
-.reading-voice[data-tone="emphasis"] .reading-glyph{animation-name:reading-emphasis;animation-duration:.34s}
-.reading-voice[data-tone="question"] .reading-glyph{animation-name:reading-question;animation-duration:.31s}
-@keyframes reading-enter{from{opacity:0;transform:translateY(.17em)}}
-@keyframes reading-soft{from{opacity:0;filter:blur(.12em)}}
-@keyframes reading-emphasis{0%{opacity:0;transform:scale(.78)}65%{transform:scale(1.08)}}
-@keyframes reading-question{0%{opacity:0;transform:translateY(.24em) rotate(-5deg)}65%{transform:translateY(-.08em)}}
+.reading-voice{
+ margin:0;color:var(--h);text-align:center;font-size:clamp(23px,7.5cqw,35px);line-height:1.48;
+ font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;font-weight:800;
+}
+@media (hover:none) and (pointer:coarse){
+ .phone-shell:has(.wrap[data-reading-phase="film"]){width:100%}
+}
+.phone-shell .lesson:has(.wrap[data-reading-phase="film"]){grid-template-rows:minmax(0,1fr)}
+.lesson:has(.wrap[data-reading-phase="film"])>.foot{display:none}
+.phone-shell .lesson .wrap[data-reading-phase="film"]{overflow:hidden;isolation:isolate}
+.reading-reel{position:absolute;inset:0;z-index:1;overflow:hidden;container-type:size;pointer-events:none;visibility:hidden}
+[data-reading-phase="film"] .reading-reel{visibility:visible}
+.reading-shot{
+ position:absolute;left:50%;top:50%;width:max(100%,calc(var(--shot-ratio)*100cqh));aspect-ratio:var(--shot-ratio);
+ translate:-50% -50%;scale:1.025;--shot-ratio:.5923;
+ background:url("assets/unit-two/reading-landscapes.webp") var(--shot-x,0%) 50%/300% 100% no-repeat;
+ visibility:hidden;
+}
+.reading-shot[data-shot="mountains"]{--shot-x:50%}
+.reading-shot[data-shot="waves"]{--shot-x:100%}
+.reading-shot.uplift{--shot-ratio:.4442;background-image:url("assets/unit-two/reading-uplift.webp");background-size:400% 100%}
+.reading-shot[data-shot="trail"]{--shot-x:33.333%}
+.reading-shot[data-shot="lake"]{--shot-x:66.667%}
+.reading-shot[data-shot="clouds"]{--shot-x:100%}
+.reading-shot.active{visibility:visible}
+@media (prefers-reduced-motion:no-preference){
+ .reading-shot.active{animation:reading-shot-push 6s ease-out both}
+}
+@keyframes reading-shot-push{to{scale:1.085}}
+[data-reading-phase="film"]>.top,[data-reading-phase="film"] .reading-question>h1{display:none}
+[data-reading-phase="film"] .reading-voice{
+ position:absolute;z-index:2;inset:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
+ width:min(calc(100% - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right))),max(390px,82cqh),760px);margin-inline:auto;
+ display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;container-type:size;pointer-events:none;
+}
+.reading-poster{
+ display:grid;grid-auto-rows:minmax(0,1fr);width:100%;height:100%;
+ font-family:"Reading Serif","Noto Serif TC","Songti TC","PMingLiU",serif;
+ line-height:1.38;font-weight:900;color:#fff;text-shadow:0 1px 4px #000,0 0 11px #000b;
+}
+.reading-row{
+ display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;gap:.24em;
+ font-size:calc(clamp(40px,16cqw,86px)*var(--type-fit,1));
+}
+.reading-row[data-align="start"]{padding-inline-end:10cqw}
+.reading-row[data-align="end"]{padding-inline-start:10cqw}
+.reading-word{flex:none;white-space:pre}
+.reading-word:nth-child(even){font-size:.92em}
+.reading-word.wide{font-size:.9em}
+.reading-word.emphasis{font-size:1.32em;color:var(--emphasis,#fff)}
+.reading-word.wide.emphasis{font-size:1.16em}
+.reading-poster[data-tint="gold"]{--emphasis:#fff0a5}
+.reading-poster[data-tint="light"]{--emphasis:#d4eeff}
+.reading-letter{visibility:hidden}
+.reading-letter.revealed{visibility:visible}
 .reading-answers{margin-top:clamp(26px,8cqh,72px)}
 .reading-answers .opts{margin-top:10px}
 .reading-review{margin-top:12px;color:var(--mute);font-size:13px;line-height:1.6}

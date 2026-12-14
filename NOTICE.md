@@ -15,3 +15,4 @@
 | [HanziLookupJS](https://github.com/gugray/HanziLookupJS)（Gábor Ugray，衍生自 Jordan Kiang 的 HanziLookup） | `vendor/hanzilookup.min.js` | GPL-3.0，見 `vendor/hanzilookup.LICENSE.txt` |
 | Make Me a Hanzi 筆畫資料（衍生自文鼎 Arphic PL KaitiM GB、Arphic PL UKai 字型） | `vendor/mmah.json` | Arphic Public License，見 `vendor/mmah.LICENSE-APL.txt` |
 | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) | `vendor/mp4-muxer.js` | MIT，見 `vendor/mp4-muxer.LICENSE.txt` |
+| [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（閱讀演出的網頁字型子集） | `assets/unit-two/reading-serif.woff2` | SIL Open Font License 1.1，見 `assets/unit-two/reading-serif.OFL.txt` |

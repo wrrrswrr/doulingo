@@ -751,7 +751,7 @@ const SFX=(()=>{let C=null,drone=null,bgm=null,bgmNoise=null;
   },
   hit:()=>{tone(120,.35,{type:"square",v:.13,f2:50});noise(.25,{v:.2,f:300})},
   tick:()=>tone(1900,.02,{type:"square",v:.035}),
-  meritCount:number=>tone({3:523,2:587,1:659,0:880}[number],number ? .14 : .26,{type:"triangle",v:.21}),
+  meritCount:number=>tone({3:523,2:587,1:659,0:880}[number],number ? .17 : .27,{type:"triangle",v:.46}),
   jackpot:()=>[0,1,2,3,4,5,6,7].forEach(i=>tone(660*Math.pow(1.122,i),.12,{type:"square",v:.06,t:i*.06})),
   type:()=>tone(70+Math.random()*40,.06,{type:"sawtooth",v:.06}),
   boing:()=>tone(180,.35,{v:.2,f2:760}),
@@ -1751,10 +1751,20 @@ const R={
   const line=q.sentence?`${balancedCopy(q.sentence[0])}<span class="blank" id="bl">&nbsp;</span>${balancedCopy(q.sentence[1])}`:q.dialogue?balancedCopy(q.dialogue):"";
   const dialogue=line?`<div class="quiz-dialogue"><div class="quiz-puzz">${M("normal")}</div><div class="quiz-bubble"><p class="sent">${line}</p></div></div>`:"";
   const answers=`<div class="${q.images?"cards":"opts"}">${choices}</div>`;
-  const body=q.passage?`<article class="reading-stage" id="reading-stage" aria-label="閱讀文章"><p class="reading-voice" id="reading-voice" aria-hidden="true"></p><p class="visually-hidden" data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></article><div class="reading-answers" id="reading-answers" hidden><h2 class="love-prompt">${balancedCopy(q.prompt)}</h2>${answers}<details class="reading-review"><summary>重看文章</summary><p data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></details></div><p class="visually-hidden" id="reading-status" role="status"></p>`:dialogue+answers;
+  const scenes=q.passage?readingScenes.map((shot,i)=>`<div class="reading-shot${i>2?" uplift":""}" data-shot="${shot}"></div>`).join(""):"";
+  const body=q.passage?`<article class="reading-stage" id="reading-stage" aria-label="閱讀文章"><div class="reading-reel" aria-hidden="true">${scenes}</div><div class="reading-voice" id="reading-voice" aria-hidden="true" data-natural-copy></div><p class="visually-hidden" data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></article><div class="reading-answers" id="reading-answers" hidden><h2 class="love-prompt">${balancedCopy(q.prompt)}</h2>${answers}<details class="reading-review"><summary>重看文章</summary><p data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></details></div><p class="visually-hidden" id="reading-status" role="status"></p>`:dialogue+answers;
   return [body,()=>{
    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>cur.pick(+b.dataset.n));
-   if(q.passage)LS.cl.push(animateReadingPassage($("reading-voice"),q.passage,()=>{
+   if(q.passage)LS.cl.push(animateReadingPassage($("reading-stage"),q.passage,S.musicOff?null:{
+    buffer:loadAudioBuffer(readingMusic),
+    play(music,duration){
+     const audio=SFX.context();
+     if(audio?.state!=="running")return null;
+     const startedAt=audio.currentTime;
+     const source=playBuffer(music,{volume:.72,duration});
+     return {elapsed:()=>audio.state==="running"?audio.currentTime-startedAt:null,stop:()=>source.stop()};
+    },
+   },()=>{
     saveVisibleTime();
     decisionStart=visibleMs;
     canAnswer=true;
@@ -2023,19 +2033,22 @@ function useSkyTicket(){
 }
 /* 木魚節奏遊戲的音樂和木魚聲改用網頁音效系統（Web Audio）播放：
    只要玩家點過畫面，之後任何時間都能出聲，iPhone 也一樣 */
-const RICK_URL="assets/unit-two/rick.mp3",rhythmBuffers={};
-function loadRhythmBuffer(url){
+const RICK_URL="assets/unit-two/rick.mp3",audioBuffers={};
+const meritCountIn={url:"assets/unit-two/merit-countdown.wav",intro:3.9};
+function loadAudioBuffer(url){
  const c=SFX.context();
  if(!c)return Promise.resolve(null);
- return rhythmBuffers[url]??=fetch(url).then(r=>r.arrayBuffer()).then(data=>new Promise((ok,fail)=>c.decodeAudioData(data,ok,fail))).catch(()=>{delete rhythmBuffers[url];return null});
+ return audioBuffers[url]??=fetch(url).then(r=>r.arrayBuffer()).then(data=>new Promise((ok,fail)=>c.decodeAudioData(data,ok,fail))).catch(()=>{delete audioBuffers[url];return null});
 }
-function playBuffer(buffer,{offset=0,volume=1}={}){
+function playBuffer(buffer,{offset=0,volume=1,duration}={}){
  const c=SFX.context();
  if(!c||!buffer)return null;
  const source=c.createBufferSource(),gain=c.createGain();
  source.buffer=buffer;gain.gain.value=volume;
  source.connect(gain).connect(c.destination);
- source.start(c.currentTime,Math.min(offset,buffer.duration));
+ const start=c.currentTime,from=Math.min(offset,buffer.duration);
+ if(duration===undefined)source.start(start,from);
+ else source.start(start,from,duration);
  return source;
 }
 // iPhone（iOS 17 起）：遊戲期間讓網頁音效不受靜音模式影響，結束後恢復
@@ -2048,21 +2061,24 @@ function meritIntro(){
  // 這是玩家按下「檢查」的那一下：先開好音效系統並開始解碼音樂和木魚聲
  rhythmAudioSession(true);
  SFX.context();
- if(!S.musicOff)loadRhythmBuffer(RICK_URL);
+ // 從確認答案的手勢直接啟動，前段的靜音對應功德結算畫面
+ const countdownAudio=S.mute?null:new Audio(meritCountIn.url);
+ countdownAudio?.play().catch(()=>countdownAudio.pause());
+ if(!S.musicOff)loadAudioBuffer(RICK_URL);
  let woodBuffer=null;
- if(!S.mute)loadRhythmBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
+ if(!S.mute)loadAudioBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
  const nextButton=$("next");
  const message=foot.querySelector(".msg");
  const note=document.createElement("p");
  note.setAttribute("role","status");
  message.lastElementChild.append(note);
  let starting=false;
- LS.cl.push(()=>{if(!starting)rhythmAudioSession(false)});
+ LS.cl.push(()=>{if(!starting){countdownAudio?.pause();rhythmAudioSession(false)}});
  nextButton.hidden=nextButton.disabled=true;
  const enter=()=>{
   if(state!=="fb")return;
   starting=true;
-  startMeritGame(merit);
+  startMeritGame(merit,countdownAudio);
  };
  for(let i=1;i<=2;i++)LS.tm.push(setTimeout(()=>{
   if(state!=="fb")return;
@@ -2075,13 +2091,13 @@ function meritIntro(){
   if(state!=="fb")return;
   note.textContent="經過重新計算，您目前的功德不足";
   SFX.wrong();
- },2650),setTimeout(enter,3900));
+ },2650),setTimeout(enter,meritCountIn.intro*1000));
 }
-function startMeritGame(merit){
+function startMeritGame(merit,countdownAudio){
  clearLS();state="rhythm";
  merit.introTaps=2;merit.taken=true;save();
  let woodBuffer=null,songSource=null,songStart=0,audioTime=0;
- if(!S.mute)loadRhythmBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
+ if(!S.mute)loadAudioBuffer(unitOneMedia.wood).then(buffer=>{woodBuffer=buffer});
  const audio=SFX.context();
  const firstBeat=1.411,period=.528,total=24,windowSize=.178;
  const endTime=firstBeat+(total-1)*period+.62;
@@ -2101,7 +2117,7 @@ function startMeritGame(merit){
   }
   return (now-start)/1000;
  };
- const stop=()=>{cancelAnimationFrame(raf);clearTimeout(hitTimeout);try{songSource?.stop()}catch(e){}rhythmAudioSession(false);document.removeEventListener("keydown",key);foot.hidden=false};
+ const stop=()=>{cancelAnimationFrame(raf);clearTimeout(hitTimeout);countdownAudio?.pause();try{songSource?.stop()}catch(e){}rhythmAudioSession(false);document.removeEventListener("keydown",key);foot.hidden=false};
  const finish=()=>{
   if(finished)return;
   finished=true;
@@ -2171,15 +2187,11 @@ function startMeritGame(merit){
  // 網頁偵測不到 iPhone 的靜音開關；不支援「不受靜音影響」設定的舊版 iPhone 先提醒一次
  const oldIPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!navigator.audioSession;
  if(oldIPhone&&!(S.mute&&S.musicOff))display("聽不到聲音的話，請關閉 iPhone 的靜音模式");
- const count=number=>{countdown.textContent=number;SFX.meritCount(number)};
- count(3);
- LS.tm.push(setTimeout(()=>count(2),1000),setTimeout(()=>count(1),2000),setTimeout(()=>{
-  countdown.remove();
-  SFX.meritCount(0);
+ function begin(){
   start=performance.now();running=true;fish.disabled=false;fish.focus({preventScroll:true});
   if(!S.musicOff){
    // 從目前的節拍時間開始播（音樂晚到也會對齊），之後改用音效系統的時鐘
-   loadRhythmBuffer(RICK_URL).then(buffer=>{
+   loadAudioBuffer(RICK_URL).then(buffer=>{
     if(!buffer||finished||!fish.isConnected||!audio)return;
     const offset=Math.max(0,time());
     songSource=playBuffer(buffer,{offset,volume:.58});
@@ -2187,7 +2199,33 @@ function startMeritGame(merit){
    });
   }
   frame();
- },3000));
+ }
+ // 讓數字跟已啟動的音檔對齊，音檔載入失敗或停住時繼續用合成提示音
+ let countStart=performance.now(),lastProgress=countStart,counted=null;
+ let position=countdownAudio?.currentTime||0;
+ let followTrack=position>0&&!countdownAudio.paused;
+ if(!followTrack)countdownAudio?.pause();
+ function count(now){
+  let elapsed=(now-countStart)/1000;
+  if(followTrack){
+   if(countdownAudio.currentTime>position){position=countdownAudio.currentTime;lastProgress=now}
+   elapsed=Math.max(0,position-meritCountIn.intro);
+   if(countdownAudio.paused||now-lastProgress>500){
+    followTrack=false;
+    countdownAudio.pause();
+    countStart=now-elapsed*1000;
+   }
+  }
+  const number=Math.max(0,3-Math.floor(elapsed));
+  if(number!==counted){
+   counted=number;
+   if(!followTrack)SFX.meritCount(number);
+   countdown.textContent=number;
+  }
+  if(number>0)raf=requestAnimationFrame(count);
+  else{countdown.remove();begin()}
+ }
+ count(countStart);
 }
 function normalUnitNodes(){return UNITS[LS.unit].nodes.filter(n=>n.normal)}
 function lessonActions(lv){

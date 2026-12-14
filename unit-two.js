@@ -62,53 +62,180 @@ const unitTwoQuestions = [
   },
 ];
 
-function animateReadingPassage(target, passage, complete) {
-  const phrases = [];
+const readingMusic = "assets/unit-two/reading-dramamine.mp3";
+const readingBeatSeconds = .536;
+const readingIntroMs = 1000;
+const readingScenes = ["coast", "mountains", "waves", "summit", "trail", "lake", "clouds"];
+// | 分隔並排的詞組，/ 換到畫面上的下一列
+const readingEdits = [
+  {words:"雖然|瑋瑋/開會睡覺/也有|不對的地方，", focus:"開會睡覺", scene:"coast", beats:5},
+  {words:"可是|哲哲/摔獎牌/真的|讓人/很傷心，", focus:"很傷心", tint:"gold", scene:"coast", beats:5},
+  {words:"但隨著/頻道的/成長，", focus:"成長", tint:"light", scene:"mountains", beats:3},
+  {words:"不完美|的地方/也|一步一步/改善，", focus:"一步一步", scene:"mountains", beats:4},
+  {words:"相信|大家都/很喜歡/黃氏兄弟，", focus:"黃氏兄弟", tint:"gold", scene:"summit", beats:4},
+  {words:"這件事/已經過/滿久了，", focus:"滿久了", scene:"summit", beats:3},
+  {words:"大家要/心平氣和/的討論，", focus:"心平氣和", tint:"light", scene:"trail", beats:4},
+  {words:"不能|只用/一件事/去判斷|他是/怎樣的人喔！", focus:"怎樣的人", scene:"trail", beats:5},
+  {words:"那些/說|很娘/的人，", focus:"那些", scene:"lake", beats:3},
+  {words:"他們|比/其他人/還要|努力，", focus:"努力", tint:"gold", scene:"lake", beats:4},
+  {words:"而且|他們影片，/不比|其他/百萬 YouTuber/ 來的差，", focus:"百萬 YouTuber", tint:"light", scene:"waves", beats:7},
+  {words:"他們的/每個企劃，", focus:"每個企劃", scene:"waves", beats:3},
+  {words:"做的|都/很棒…", focus:"很棒", tint:"gold", scene:"clouds", beats:3},
+  {words:"而且|為什麼/會哭？", focus:"會哭", scene:"clouds", beats:4},
+  {words:"這代表說，/他|珍惜/他們兄弟倆/一起得到|的獎勵，", focus:"珍惜", tint:"light", scene:"clouds", beats:5},
+  {words:"再說了，|那塊/百萬獎牌/是他們|事前/先去訂做的，", focus:"百萬獎牌", scene:"lake", beats:5},
+  {words:"你們|可以去/迎新檢查！", focus:"迎新檢查", tint:"gold", scene:"summit", beats:4},
+];
+
+function readingCaptions(passage) {
+  const captions = [];
   let phrase = "";
   for (const part of passage.match(/[^，。！？…]+[，。！？…]*/gu) || [passage]) {
     phrase += part;
     if ([...phrase.matchAll(/[\p{L}\p{N}]/gu)].length < 5) continue;
-    phrases.push(phrase);
+    captions.push(phrase);
     phrase = "";
   }
-  if (phrase && phrases.length) phrases[phrases.length - 1] += phrase;
-  else if (phrase) phrases.push(phrase);
+  if (phrase && captions.length) captions[captions.length - 1] += phrase;
+  else if (phrase) captions.push(phrase);
+  // 比較句和前半句同幕，保持「百萬 YouTuber」是同一組字
+  const comparison = captions.findIndex(text => text.includes("百萬 YouTuber"));
+  if (comparison > 0) captions.splice(comparison - 1, 2, captions[comparison - 1] + captions[comparison]);
+  return captions;
+}
 
-  const reduced = motionReduced();
-  let index = 0, timer;
-  let lastWidth = 0;
+function readingPosterRows(text, words) {
+  if (words?.replace(/[|/]/g, "") !== text) return copyChunks(text).map(line => [line]);
+  return words.split("/").map(row => row.split("|"));
+}
+
+function mountReadingPoster(target, text, edit, cue, hold) {
+  const poster = document.createElement("div");
+  poster.className = "reading-poster";
+  if (edit.tint) poster.dataset.tint = edit.tint;
+  const rows = readingPosterRows(text, edit.words);
+  const pauses = Array.from(text, char => /[，、。！？…]/u.test(char) ? 1.6 : /[\sA-Za-z0-9]/u.test(char) ? .55 : 1);
+  const wordBreak = .62, groupCount = rows.flat().length;
+  const letterTime = (hold - .42) / (pauses.reduce((sum, delay) => sum + delay, 0) + (groupCount - 1) * wordBreak);
+  const division = readingBeatSeconds / 4;
+  const glyphs = [];
+  let elapsed = 0, index = 0, offset = 0;
+  const focus = text.indexOf(edit.focus);
+  const alignments = ["start", "end", "center"];
+  for (const [rowIndex, groups] of rows.entries()) {
+    const row = document.createElement("div");
+    row.className = "reading-row";
+    row.dataset.align = alignments[(cue + rowIndex) % alignments.length];
+    for (const group of groups) {
+      const word = document.createElement("span");
+      word.className = "reading-word";
+      word.classList.toggle("wide", group.length > 5);
+      word.classList.toggle("emphasis", !!edit.focus && focus >= offset && focus < offset + group.length);
+      const snap = Math.round(elapsed / division) * division - elapsed;
+      const shift = Math.max(-letterTime * .25, Math.min(letterTime * .25, snap));
+      for (const char of group) {
+        if (char !== "，") {
+          const glyph = document.createElement("span");
+          glyph.className = "reading-letter";
+          glyph.textContent = char;
+          word.append(glyph);
+          glyphs.push({glyph, at:elapsed + shift});
+        }
+        elapsed += pauses[index++] * letterTime;
+        offset += char.length;
+      }
+      row.append(word);
+      elapsed += wordBreak * letterTime;
+    }
+    poster.append(row);
+  }
+  target.replaceChildren(poster);
+  let shown = 0;
+  return age => {
+    while (shown < glyphs.length && glyphs[shown].at <= age) {
+      glyphs[shown++].glyph.classList.add("revealed");
+    }
+  };
+}
+
+function animateReadingPassage(stage, passage, sound, complete) {
+  const [intro, ...captions] = readingCaptions(passage);
+  const target = stage.querySelector(".reading-voice");
+  const player = stage.closest(".wrap");
+  const shots = [...stage.querySelectorAll(".reading-shot")];
+  const endings = [];
+  let duration = 0;
+  const edits = captions.map((_, i) => readingEdits[i] ?? {focus:"", scene:"coast", beats:4});
+  edits.forEach(edit => endings.push(duration += readingBeatSeconds * edit.beats));
+  let frame, timer, bufferTimeout, track, reveal, disposed = false, cue = -1;
+  const soundReady = sound && Promise.race([
+    sound.buffer,
+    new Promise(resolve => { bufferTimeout = setTimeout(resolve, 7200, null); }),
+  ]);
+
   function fitPhrase() {
-    lastWidth = target.clientWidth;
-    target.style.fontSize = "";
-    if (!lastWidth) return;
-    const chunks = target.querySelectorAll("copy-chunk");
-    const longest = Math.max(0, ...Array.from(chunks, chunk => chunk.getBoundingClientRect().width));
-    if (longest > lastWidth) target.style.fontSize = `${parseFloat(getComputedStyle(target).fontSize) * (lastWidth - 1) / longest}px`;
+    for (const row of target.querySelectorAll(".reading-row")) {
+      row.style.removeProperty("--type-fit");
+      const style = getComputedStyle(row);
+      const gap = parseFloat(style.columnGap);
+      let width = gap * (row.children.length - 1), height = 0;
+      for (const word of row.children) {
+        const box = word.getBoundingClientRect();
+        width += box.width;
+        height = Math.max(height, box.height);
+      }
+      const rowWidth = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const factor = Math.min(1.22, (rowWidth - 6) / width, (row.clientHeight - 12) / height);
+      if (factor > 0) row.style.setProperty("--type-fit", factor);
+    }
   }
-  const resize = new ResizeObserver(() => { if (lastWidth !== target.clientWidth) fitPhrase(); });
-  function speak() {
-    if (!target.isConnected) return;
-    if (index === phrases.length) { complete(); return; }
-    const text = phrases[index++];
-    const tone = /[？?]/u.test(text) ? "question" : /傷心|珍惜/u.test(text) ? "soft" : /[！!]|我挺|很棒|努力/u.test(text) ? "emphasis" : "steady";
-    const beat = {question: 50, soft: 55, emphasis: 44, steady: 48}[tone];
-    target.dataset.tone = tone;
-    let elapsed = 0;
-    target.innerHTML = reduced ? balancedCopy(text, {literal: true}) : copyChunks(text).map(chunk => {
-      const letters = Array.from(chunk, char => {
-        const at = elapsed;
-        elapsed += /[，。！？…]/u.test(char) ? beat + 86 : beat;
-        return /\s/u.test(char) ? char : `<span class="reading-glyph" style="--reading-at:${at}ms">${escapeGameCopy(char)}</span>`;
-      }).join("");
-      return `<copy-chunk class="keep-together">${letters}</copy-chunk>`;
-    }).join("<wbr>");
-    fitPhrase();
-    const hold = index === phrases.length ? 850 : /[。！？…]$/u.test(text) ? 560 : 420;
-    timer = setTimeout(speak, (reduced ? [...text].length * beat : elapsed) + hold);
+  const resize = new ResizeObserver(fitPhrase);
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clearTimeout(timer);
+    clearTimeout(bufferTimeout);
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    track?.stop();
+    delete player.dataset.readingPhase;
   }
+
+  async function startFilm() {
+    const buffer = await soundReady;
+    if (disposed || !stage.isConnected) return;
+    clearTimeout(bufferTimeout);
+    player.dataset.readingPhase = "film";
+    const startedAt = performance.now();
+    track = buffer ? sound.play(buffer, duration) : null;
+    function tick(now) {
+      if (!stage.isConnected) { dispose(); return; }
+      const time = track?.elapsed() ?? (now - startedAt) / 1000;
+      if (time >= duration) { dispose(); complete(); return; }
+      const next = endings.findIndex(end => time < end);
+      const start = endings[next - 1] ?? 0;
+      if (next > cue) {
+        cue = next;
+        const edit = edits[cue];
+        for (const shot of shots) shot.classList.toggle("active", shot.dataset.shot === edit.scene);
+        reveal = mountReadingPoster(target, captions[cue], edit, cue, endings[cue] - start);
+        fitPhrase();
+      }
+      reveal?.(time - start);
+      frame = requestAnimationFrame(tick);
+    }
+    tick(performance.now());
+  }
+
+  player.dataset.readingPhase = "intro";
+  target.textContent = intro.replaceAll("，", "");
   resize.observe(target);
-  speak();
-  return () => { clearTimeout(timer); resize.disconnect(); };
+  document.fonts?.load('900 1em "Reading Serif"', passage).then(() => {
+    if (!disposed) fitPhrase();
+  }).catch(() => {});
+  timer = setTimeout(startFilm, readingIntroMs);
+  return dispose;
 }
 
 const chestRewards = {
