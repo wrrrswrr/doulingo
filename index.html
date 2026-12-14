@@ -1672,6 +1672,12 @@ const R={
  },
  normalChoice(q){
   const record=normalRecord(q.id),{play,stop}=normalAudio(record);
+  const previewVolumes={idol:.42,sixtySeven:.68};
+  const preview=sound=>{
+   record.plays[sound]=(record.plays[sound]||0)+1;
+   save();
+   play(sound,{volume:previewVolumes[sound]});
+  };
   if(q.variant)record.variant=q.variant;
   if(q.images){record.encountered=true;save()}
   let selected=-1;
@@ -1690,23 +1696,28 @@ const R={
    ?`<button class="pcard" data-n="${i}" aria-label="${text}" aria-pressed="false"><img class="normal-picture" src="assets/unit-one/${q.images[i]}" alt=""><span><b>${label(i)}</b></span></button>`
    :`<button class="opt" data-n="${i}" aria-pressed="false"><span>${balancedCopy(text)}</span></button>`).join("");
   cur={ready:()=>selected>=0,pick:i=>{
-   if(!q.options[i]||selected===i)return;
-   if(q.options[selected]?.[2]==="idol")stop();
+   const option=q.options[i];
+   if(!option)return;
+   const [text,,sound]=option;
+   if(selected===i){
+    if(sound==="sixtySeven")preview(sound);
+    return;
+   }
+   if(previewVolumes[q.options[selected]?.[2]])stop();
    selected=i;
    app.querySelectorAll("[data-n]").forEach(b=>{
     const active=+b.dataset.n===i;
     b.classList.toggle("sel",active);
     b.setAttribute("aria-pressed",active);
    });
-   if(q.sentence)$("bl").textContent=q.options[i][0];
-   if(q.options[i][2]==="idol"){
-    record.plays.idol=(record.plays.idol||0)+1;save();play("idol",{volume:.42});
-   }
+   if(q.sentence)$("bl").textContent=text;
+   if(previewVolumes[sound])preview(sound);
    upd();
   },res:()=>{
    const [answer,fb,sound]=q.options[selected];
    record.answer=answer;
-   if(sound&&sound!=="idol"){record.plays[sound]=(record.plays[sound]||0)+1;play(sound,{volume:sound==="wood"?.95:.68})}
+   if(sound==="sixtySeven")stop();
+   else if(sound&&!previewVolumes[sound]){record.plays[sound]=(record.plays[sound]||0)+1;play(sound,{volume:sound==="wood"?.95:.68})}
    if(q.passage){saveVisibleTime();record.readingSeconds=Math.round(visibleMs/1000)}
    const effect=q.id==="gift"&&selected===2&&!loveProgress().rhythm?.result?"rhythm":null;
    const meme=(q.id==="birthday"||q.id==="retirement"||q.id==="reading")&&selected>0||q.id==="gift"&&selected===2||q.id==="fill"&&selected!==3;
