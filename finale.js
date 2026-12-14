@@ -67,7 +67,7 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
           return /\s/u.test(char)?char:`<span class="finale-letter" style="--letter-at:${at}ms">${escapeGameCopy(char)}</span>`;
         }).join("");
         return chunk.length>1?`<span class="keep-together">${letters}</span>`:letters;
-      }).join("<wbr>"):balancedCopy(line);
+      }).join("<wbr>"):line.split("\n").map(part=>balancedCopy(part)).join("<br>");
       elapsed+=132;
       if(spoken&&!reduced)typingEnd=elapsed+160;
       return `<p class="${kind}" style="--line-index:${index}">${text}</p>`;
@@ -403,14 +403,13 @@ function mountFinale(root,{run,balance,changeBalance,save,unlock,collect,wasRhyt
     show({title:"課程已完成",theme:"finale-system",visual:mascot("happy"),lines:["恭喜您獲得一百萬美元"],extra:'<div class="finale-amount finale-jackpot">$1,000,000</div>'});
     effects.done();later(effects.jackpot,360);
     later(()=>{
-      const object=Array.isArray(grandmaAnswer)?grandmaAnswer.slice(grandmaAnswer.indexOf("把")+1):[];
-      run.settlement={nominalDollars:1000000,receivedDollars:0,recipient:"您的祖母",asset:object.includes("祖母")?"grandma":object.includes("貓")?"cat":null};
+      run.settlement={nominalDollars:1000000,receivedDollars:0,recipient:"您的祖母",asset:grandmaSaleAsset(grandmaAnswer)};
       save();grandma();effects.steal();
     },reduced?400:2000);
   }
   function grandma() {
     const lines=["您的獎金已成功領取", "領取人：您的祖母", "我們很高興這筆錢最終回到了您的家庭"];
-    if(run.settlement.asset==="grandma")lines.push("您的祖母已利用本次獎金重新購回自己");
+    if(run.settlement.asset==="grandma")lines.push("祖母已利用本次獎金，\n把自己從邪惡黑貓手中購回");
     if(run.settlement.asset==="cat")lines.push("您的祖母已完成相關資產配置");
     show({title:"課程已完成",theme:"finale-system finale-settlement",visual:mascot("happy"),lines,extra:'<div class="finale-amount">$0</div>',choices:[["繼續",completeCourse]]});
   }

@@ -1,5 +1,47 @@
 // 手寫題的字詞辨識：中文用 HanziLookupJS，字母、阿拉伯數字和部分漢字用 $P 點雲辨識
-// 依賴 unit-two.js 的 handwritingShape、recognizeHanzi、hanziMatcher
+// 手寫辨識測試頁使用，課程手寫題只載入 unit-two.js 的筆跡分類
+
+// HanziLookupJS（GPL-3.0）筆畫比對
+let hanziMatcher = null, hanziLoading = null, hanziStrokeCounts = null;
+function loadHanziLookup() {
+  if (hanziLoading) return hanziLoading;
+  hanziLoading = new Promise(resolve => {
+    const script = document.createElement("script");
+    script.src = "vendor/hanzilookup.min.js";
+    script.onload = () => HanziLookup.init("mmah", "vendor/mmah.json", ok => {
+      if (ok) {
+        hanziMatcher = new HanziLookup.Matcher("mmah", .25);
+        hanziStrokeCounts = new Map(HanziLookup.data.mmah.chars.map(([c, count]) => [c, count]));
+      }
+      resolve(!!ok);
+    });
+    script.onerror = () => resolve(false);
+    document.head.append(script);
+  }).then(loaded => {
+    if (!loaded) hanziLoading = null;
+    return loaded;
+  });
+  return hanziLoading;
+}
+
+function recognizeHanzi(strokes, limit = 8) {
+  strokes = strokes.filter(stroke => stroke.length);
+  if (!hanziMatcher || !strokes.length || strokes.length > HanziLookup.MAX_CHARACTER_STROKE_COUNT) return [];
+  const {minX, minY, span} = handwritingBounds(strokes.flat());
+  const scale = 210 / Math.max(span, 1);
+  const usable = strokes.map(stroke => {
+    const points = stroke.map(([x, y]) => [(x - minX) * scale, (y - minY) * scale]);
+    if (points.length === 1) points.push([points[0][0] + 1, points[0][1] + 1]);
+    return points;
+  });
+  let found = [];
+  const analyzed = new HanziLookup.AnalyzedCharacter(usable);
+  if (analyzed.subStrokeCount === 0 || analyzed.subStrokeCount > HanziLookup.MAX_CHARACTER_SUB_STROKE_COUNT) return [];
+  hanziMatcher.match(analyzed, limit, matches => {
+    found = matches.map(match => ({...match, confidence: match.score / analyzed.subStrokeCount}));
+  });
+  return found;
+}
 
 // 認得的字：[字（含簡體）, 人格類別, 評語]，{c} 會換成玩家寫的那個字
 const handwritingCharTable = [
@@ -240,8 +282,9 @@ const handwritingTemplates = (() => {
     ["牛", [[[34, 4], [17, 33]], [[25, 23], [83, 22]], [[8, 51], [98, 51]], [[54, 0], [54, 100]]]],
     ["父", [[[35, 3], [10, 28]], [[66, 5], [95, 27]], [[71, 38], [54, 66], [30, 89], [4, 100]], [[25, 43], [48, 69], [72, 89], [98, 100]]]],
   ];
-  return [...Object.entries(t), ...variants]
-    .map(([name, strokes]) => ({name, hanzi: handwritingChars.has(name), strokeCount: strokes.length, cloud: handwritingCloud(strokes)}));
+  return [...Object.entries(t), ...variants].map(([name, strokes]) => ({
+    name, hanzi: handwritingChars.has(name), strokeCount: strokes.length, cloud: handwritingCloud(strokes),
+  }));
 })();
 
 function handwritingCloud(strokes, n = 32) {
@@ -294,10 +337,11 @@ function handwritingPointMatch(strokes) {
   const cloud = handwritingCloud(usable), n = cloud.length, step = Math.floor(Math.pow(n, .5));
   let best = null;
   for (const template of handwritingTemplates) {
-    if (Math.abs(template.strokeCount - usable.length) > (template.hanzi ? 0 : 1)) continue;
+    const strokeDifference = Math.abs(template.strokeCount - usable.length);
+    if (strokeDifference > (template.hanzi ? 0 : 1)) continue;
     let score = Infinity;
     for (let i = 0; i < n; i += step) score = Math.min(score, handwritingCloudDistance(cloud, template.cloud, i), handwritingCloudDistance(template.cloud, cloud, i));
-    score += .12 * Math.abs(template.strokeCount - usable.length);
+    score += .12 * strokeDifference;
     if (!best || score < best.score) best = {name: template.name, hanzi: template.hanzi, score};
   }
   return best;
@@ -335,14 +379,186 @@ function handwritingCandidates(strokes) {
   if (split) sets.push(split);
   return sets.flatMap((set, variant) => {
     const matches = recognizeHanzi(set);
-    return matches.flatMap(({character: c, score}, rank) => {
+    const lead = matches.length > 1 ? (matches[0].score - matches[1].score) / Math.max(matches[0].score, 1) : 0;
+    return matches.flatMap(({character: c, score, confidence}, rank) => {
       const expected = hanziStrokeCounts.get(c), difference = expected - set.length;
       if (difference > Math.max(1, Math.round(expected * .34)) || difference < -Math.max(1, Math.round(expected * .22))) return [];
       const gap = (matches[0].score - score) / Math.max(matches[0].score, 1);
       const cost = gap + .035 * rank + .035 * Math.abs(difference) + .025 * variant;
-      return [{c, rank, difference, gap, cost}];
+      return [{c, rank, difference, gap, cost, confidence, lead}];
     });
   }).sort((a, b) => a.cost - b.cost);
+}
+
+function handwritingRecoverOrder(strokes) {
+  if (!hanziMatcher || strokes.length < 3 || strokes.length > 27) return null;
+  const bounds = handwritingBounds(strokes.flat());
+  const paths = strokes.map(stroke => handwritingSimplify(handwritingResample(stroke, Math.max(1, bounds.span / 80)), Math.max(.7, bounds.span * .01)));
+  const reversed = paths.map(stroke => stroke.toReversed());
+  const column = box => box.cx < bounds.cx ? 0 : 1;
+  const height = box => box.h > bounds.h * .72 ? box.maxY : box.minY;
+  const byPosition = paths.map(path => ({path, box: handwritingBounds(path)}))
+    .sort((a, b) => column(a.box) - column(b.box) || height(a.box) - height(b.box)).map(item => item.path);
+  const variants = [reversed.toReversed(), byPosition, paths.toReversed(), reversed];
+  let best = null;
+  for (const set of variants) {
+    const candidate = handwritingCandidates(set).find(match => match.rank <= 2 && handwritingChars.has(match.c) &&
+      match.confidence >= .64 && match.gap <= .075 && Math.abs(match.difference) <= 2);
+    if (candidate && (!best || best.confidence < candidate.confidence)) best = candidate;
+    if (best?.confidence >= .82) break;
+  }
+  return best;
+}
+
+// 以字的輪廓補救連筆、逆向書寫和換筆順，範本來自同一套漢字筆畫資料
+const handwritingInkSize = 30;
+let handwritingInkTemplates = null;
+let handwritingModelRows = null;
+
+function handwritingInkDistance(marks) {
+  const size = handwritingInkSize;
+  const distance = new Float32Array(size * size).fill(size);
+  for (const cell of marks) distance[cell] = 0;
+  const diagonal = Math.SQRT2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x;
+    if (x > 0) distance[i] = Math.min(distance[i], distance[i - 1] + 1);
+    if (!y) continue;
+    distance[i] = Math.min(distance[i], distance[i - size] + 1);
+    if (x > 0) distance[i] = Math.min(distance[i], distance[i - size - 1] + diagonal);
+    if (x < size - 1) distance[i] = Math.min(distance[i], distance[i - size + 1] + diagonal);
+  }
+  for (let y = size - 1; y >= 0; y--) for (let x = size - 1; x >= 0; x--) {
+    const i = y * size + x;
+    if (x < size - 1) distance[i] = Math.min(distance[i], distance[i + 1] + 1);
+    if (y === size - 1) continue;
+    distance[i] = Math.min(distance[i], distance[i + size] + 1);
+    if (x > 0) distance[i] = Math.min(distance[i], distance[i + size - 1] + diagonal);
+    if (x < size - 1) distance[i] = Math.min(distance[i], distance[i + size + 1] + diagonal);
+  }
+  return distance;
+}
+
+function handwritingInk(strokes) {
+  const size = handwritingInkSize;
+  const bounds = handwritingBounds(strokes.flat()), span = bounds.span || 1;
+  const scales = [bounds.w, bounds.h].map(side => (size - 5) / Math.max(span * .72, side));
+  const cells = new Set(), directions = Array.from({length: 4}, () => new Set());
+  const cell = (x, y) => Math.round(y) * size + Math.round(x);
+  for (const stroke of strokes) {
+    const points = stroke.map(([x, y]) => [(x - bounds.cx) * scales[0] + (size - 1) / 2, (y - bounds.cy) * scales[1] + (size - 1) / 2]);
+    cells.add(cell(...points[0]));
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]], dx = b[0] - a[0], dy = b[1] - a[1];
+      const steps = Math.ceil(Math.hypot(dx, dy) * 1.45);
+      const direction = (Math.round(Math.atan2(dy, dx) * 4 / Math.PI) + 4) % 4;
+      if (!steps) continue;
+      for (let j = 0; j <= steps; j++) {
+        const index = cell(a[0] + dx * j / steps, a[1] + dy * j / steps);
+        cells.add(index);
+        if (steps >= 3) directions[direction].add(index);
+      }
+    }
+  }
+  const distance = handwritingInkDistance(cells);
+  return {cells: [...cells], distance, enclosures: handwritingEnclosures(distance), directions: directions.map(set => ({cells: [...set], distance: handwritingInkDistance(set)}))};
+}
+
+// 用小範圍的筆畫容差找出部件內的留白，斷開一點的「口」也會保留輪廓資訊
+function handwritingEnclosures(distance) {
+  const size = handwritingInkSize;
+  const visited = new Uint8Array(distance.length);
+  const centers = [];
+  for (let start = 0; start < distance.length; start++) {
+    if (visited[start] || distance[start] <= 1) continue;
+    const region = [start];
+    visited[start] = 1;
+    let xSum = 0, ySum = 0, touchesEdge = false;
+    for (const cell of region) {
+      const x = cell % size, y = Math.floor(cell / size);
+      xSum += x;
+      ySum += y;
+      if (!x || !y || x === size - 1 || y === size - 1) touchesEdge = true;
+      for (const next of [x ? cell - 1 : cell, x < size - 1 ? cell + 1 : cell, cell - size, cell + size]) {
+        if (next < 0 || next >= distance.length || visited[next] || distance[next] <= 1) continue;
+        visited[next] = 1;
+        region.push(next);
+      }
+    }
+    if (!touchesEdge && region.length >= 4) centers.push([xSum / region.length, ySum / region.length]);
+  }
+  return centers;
+}
+
+function handwritingInkOverlap(from, to) {
+  let sum = 0;
+  for (const i of from.cells) sum += Math.min(6, to.distance[i]);
+  return sum / from.cells.length;
+}
+
+function handwritingInkDifference(from, to) {
+  let sum = 0, length = 0;
+  for (const [direction, trace] of from.directions.entries()) {
+    const aligned = to.directions[direction].distance;
+    for (const i of trace.cells) {
+      sum += Math.min(6, aligned[i], to.distance[i] + 2.2);
+      length++;
+    }
+  }
+  const base = handwritingInkOverlap(from, to);
+  const missingCenters = from.enclosures.filter(a => !to.enclosures.some(b => handwritingDistance(a, b) <= 5)).length;
+  return (length ? .58 * base + .42 * sum / length : base) + Math.min(2, missingCenters) * .28;
+}
+
+function handwritingInkTemplate([c, count, length, offset], data) {
+  // 字庫用外接正方形的對角線作為長度單位，也比對縮短後的線段以容許收筆差異
+  const samples = [Math.SQRT2, 1].map(scale => {
+    const segments = Array.from({length}, (_, i) => {
+      const at = offset + i * 3, angle = data.substrokes[at] * Math.PI / 128;
+      const half = data.substrokes[at + 1] * 15 * scale / 510, center = data.substrokes[at + 2];
+      const x = center >> 4, y = center & 15, dx = Math.cos(angle) * half, dy = Math.sin(angle) * half;
+      return [[x - dx, y + dy], [x + dx, y - dy]];
+    });
+    return handwritingInk(segments);
+  });
+  return {c, count, samples};
+}
+
+function handwritingInkMatches(strokes, contenders = []) {
+  const data = hanziMatcher && HanziLookup.data.mmah;
+  if (!data || strokes.length > 30) return [];
+  const span = handwritingBounds(strokes.flat()).span;
+  if (span < 16) return [];
+  if (!handwritingInkTemplates) {
+    const letters = new Set([...handwritingChars.keys(), ...[...handwritingWords.keys()].join("")]);
+    handwritingModelRows = new Map(data.chars.map(row => [row[0], row]));
+    handwritingInkTemplates = new Map(data.chars.filter(([c, count]) => count >= 2 && letters.has(c))
+      .map(row => [row[0], handwritingInkTemplate(row, data)]));
+  }
+  const smooth = strokes.map(stroke => handwritingSimplify(handwritingResample(stroke, Math.max(1, span / 85)), Math.max(.6, span * .009)));
+  const samples = [0, -.17, .17].map(slant => {
+    const paths = slant ? smooth.map(stroke => stroke.map(([x, y]) => [x + y * slant, y])) : smooth;
+    return {penalty: Math.abs(slant) * .028, ...handwritingInk(paths)};
+  });
+  if (samples[0].cells.length < 18) return [];
+  const firstPass = [...handwritingInkTemplates.values()].map(template => {
+    const reference = template.samples[1];
+    const score = Math.min(...samples.map(sample => handwritingInkOverlap(reference, sample) + handwritingInkOverlap(sample, reference)));
+    return {template, score};
+  }).sort((a, b) => a.score - b.score).slice(0, 55);
+  const templates = new Map(firstPass.map(({template}) => [template.c, template]));
+  for (const c of contenders) {
+    if (!templates.has(c) && handwritingModelRows.has(c)) {
+      templates.set(c, handwritingInkTemplates.get(c) ?? handwritingInkTemplate(handwritingModelRows.get(c), data));
+    }
+  }
+  return [...templates.values()].map(template => {
+    const score = Math.min(...samples.flatMap(sample => template.samples.map(reference =>
+      (.46 * handwritingInkDifference(sample, reference) + .54 * handwritingInkDifference(reference, sample)) /
+      (handwritingInkSize - 5) + sample.penalty)));
+    const penalty = Math.max(0, Math.abs(template.count - strokes.length) - 1) * .003;
+    return {c: template.c, score: score + Math.min(.018, penalty)};
+  }).sort((a, b) => a.score - b.score);
 }
 
 function handwritingWordLayouts(strokes) {
@@ -390,35 +606,60 @@ function handwritingWordLayouts(strokes) {
 function handwritingWord(strokes) {
   if (strokes.length < 2 || strokes.length > 52) return null;
   const cache = new Map();
-  const candidates = ({indices}) => {
+  const candidates = ({indices}, loose) => {
     const key = indices.join(",");
-    if (cache.has(key)) return cache.get(key);
-    const group = indices.map(index => strokes[index]), result = new Map();
-    if (hanziMatcher && group.length >= 2) {
-      for (const candidate of handwritingCandidates(group)) {
-        if (candidate.gap <= .22 && candidate.rank <= 5 && !result.has(candidate.c)) result.set(candidate.c, candidate.cost);
+    const group = indices.map(index => strokes[index]);
+    if (!cache.has(key)) {
+      const ordered = new Map();
+      if (hanziMatcher && group.length >= 2) {
+        for (const candidate of handwritingCandidates(group)) {
+          if (candidate.confidence >= .5 && candidate.gap <= .20 && candidate.rank <= 5 && !ordered.has(candidate.c)) ordered.set(candidate.c, candidate.cost);
+        }
+      }
+      const point = handwritingPointMatch(group);
+      if (point && point.score < 1 && /^[0-9qQoO]$/.test(point.name)) {
+        const letter = /^[oO]$/.test(point.name) ? "0" : point.name.toUpperCase();
+        ordered.set(letter, point.score * .2);
+      }
+      cache.set(key, {ordered});
+    }
+    const entry = cache.get(key);
+    if (!loose) return entry.ordered;
+    if (!entry.combined) {
+      const matches = handwritingInkMatches(group);
+      entry.combined = new Map(entry.ordered);
+      for (const {c, score} of matches.slice(0, 6)) {
+        if (score >= .116 || score - matches[0].score > .023) continue;
+        entry.combined.set(c, Math.min(entry.combined.get(c) ?? Infinity, .09 + score * 1.45));
+      }
+      if (matches[0]?.score < .075) {
+        const recovered = handwritingRecoverOrder(group);
+        if (recovered?.c === matches[0].c && recovered.confidence >= .74) {
+          entry.combined.set(recovered.c, Math.min(entry.combined.get(recovered.c) ?? Infinity, recovered.cost + .035));
+        }
       }
     }
-    const point = handwritingPointMatch(group);
-    if (point && point.score < 1 && /^[0-9qQoO]$/.test(point.name)) {
-      const letter = /^[oO]$/.test(point.name) ? "0" : point.name.toUpperCase();
-      result.set(letter, point.score * .2);
-    }
-    cache.set(key, result);
-    return result;
+    return entry.combined;
   };
-  let best = null;
-  for (const [count, layouts] of handwritingWordLayouts(strokes)) {
-    for (const {groups, quality} of layouts) {
-      const letters = groups.map(candidates);
-      for (const [text, word] of handwritingWordsByLength.get(count)) {
-        const distance = [...text].reduce((sum, char, i) => sum + (letters[i].get(char) ?? Infinity), 0);
-        const cost = distance / count - quality * .08 - (count - 2) * .025;
-        if (Number.isFinite(cost) && (!best || cost < best.cost)) best = {text, cost, ...word};
+  const divisions = handwritingWordLayouts(strokes);
+  const find = loose => {
+    const results = new Map();
+    for (const [count, layouts] of divisions) {
+      for (const {groups, quality} of layouts) {
+        if (loose && quality < .06) continue;
+        const letters = groups.map(group => candidates(group, loose));
+        for (const [text, word] of handwritingWordsByLength.get(count)) {
+          const distance = [...text].reduce((sum, char, i) => sum + (letters[i].get(char) ?? Infinity), 0);
+          const cost = distance / count - quality * .08 - (count - 2) * .025;
+          if (Number.isFinite(cost) && cost < (results.get(text)?.cost ?? Infinity)) results.set(text, {text, cost, ...word});
+        }
       }
     }
-  }
-  return best;
+    const [best, next] = [...results.values()].sort((a, b) => a.cost - b.cost);
+    return best && best.cost < .19 && (!next || next.cost - best.cost >= .012) ? best : null;
+  };
+  const ordered = find(false);
+  return ordered?.cost <= .1 ? ordered : find(true);
 }
 
 // 整合：回傳 {shape（人格類別）, recognized（認出的字）, reply（特別評語）}
@@ -426,20 +667,39 @@ function classifyHandwriting(strokes) {
   strokes = strokes.filter(s => s.length);
   const shape = handwritingShape(strokes);
   if (shape && shape !== "drawing") return {shape};
-  const word = handwritingWord(strokes);
-  if (word) return {shape: word.kind, recognized: word.text, reply: word.reply};
   const candidates = hanziMatcher ? handwritingCandidates(strokes) : [];
-  const known = candidates.find(x => handwritingChars.has(x.c) && x.gap <= (shape === "drawing" ? .12 : .24) && x.rank <= (shape === "drawing" ? 1 : 5));
+  const known = candidates.find(x => handwritingChars.has(x.c) && x.gap <= .16 && x.rank <= 5 && x.confidence >= .64);
   const pointMatch = handwritingPointMatch(strokes);
-  const exactHanzi = known?.rank === 0 && known.difference === 0;
+  const decisiveOrder = candidate => candidate?.rank === 0 &&
+    (candidate.confidence >= .76 && candidate.lead >= .016 || candidate.confidence >= .68 && candidate.lead >= .09);
+  const exactHanzi = known?.difference === 0 && decisiveOrder(known);
+  const word = exactHanzi ? null : handwritingWord(strokes);
+  if (word) return {shape: word.kind, recognized: word.text, reply: word.reply};
   if (pointMatch && pointMatch.score < (exactHanzi ? .72 : pointMatch.hanzi ? .95 : 1.15)) {
     const entry = handwritingChars.get(pointMatch.name);
     if (entry) return {shape: entry.kind, recognized: pointMatch.name, reply: entry.reply};
     return {shape: /\d/.test(pointMatch.name) ? "number" : "letter", recognized: pointMatch.name, reply: handwritingLatinReply(pointMatch.name)};
   }
-  if (known) {
-    const entry = handwritingChars.get(known.c);
-    return {shape: entry.kind, recognized: known.c, reply: entry.reply};
+  const recovered = exactHanzi ? null : handwritingRecoverOrder(strokes);
+  const contenders = candidates.filter(candidate => candidate.rank <= 3 && candidate.confidence >= .58).map(candidate => candidate.c);
+  if (known) contenders.push(known.c);
+  if (recovered) contenders.push(recovered.c);
+  const ink = exactHanzi ? [] : handwritingInkMatches(strokes, contenders);
+  const bestInk = ink[0];
+  const agreed = [known, recovered].filter(Boolean).find(candidate => {
+    const match = ink.find(result => result.c === candidate.c);
+    if (!match) return false;
+    const goodOrder = candidate.rank <= 2 && candidate.confidence >= .74 && candidate.gap < .06;
+    return (match.score < .088 && match.score - bestInk.score <= .013) ||
+      (goodOrder && match.score < .104 && match.score - bestInk.score <= .023);
+  });
+  const distinctiveInk = bestInk && handwritingChars.has(bestInk.c) && bestInk.score < .065 &&
+    (!ink[1] || ink[1].score - bestInk.score >= (bestInk.score < .05 ? .005 : .009));
+  const strongOrder = [recovered, known].find(decisiveOrder);
+  const recognized = exactHanzi ? known.c : agreed ? agreed.c : distinctiveInk ? bestInk.c : strongOrder?.c;
+  if (recognized) {
+    const entry = handwritingChars.get(recognized);
+    return {shape: entry.kind, recognized, reply: entry.reply};
   }
   return {shape};
 }

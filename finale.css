@@ -1,6 +1,7 @@
 .finale-panel{
+ --panel-gutter:13px;--content-gutter:2px;
  min-height:100%;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;
- color:var(--h);background:var(--bg);text-align:center;padding:9px 13px 14px;overflow:hidden;
+ color:var(--h);background:var(--bg);text-align:center;padding:9px var(--panel-gutter) 14px;overflow:hidden;
 }
 .finale-top{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:7px;margin-bottom:5px}
 .finale-exit{width:34px;height:34px;padding:0;line-height:1;font-size:24px;color:var(--mute);border:0;background:transparent;border-radius:8px}
@@ -8,7 +9,7 @@
 .finale-stage-track i{display:block;height:100%;border-radius:inherit;background:var(--green)}
 .finale-balance{display:flex;align-items:center;gap:4px;color:var(--selfg);font:900 clamp(12px,4cqw,16px)/1 Nunito,sans-serif}
 .finale-balance svg{width:19px;height:19px}
-.finale-inner{margin:auto 0;min-width:0;padding:12px 2px}
+.finale-inner{margin:auto 0;min-width:0;padding:12px var(--content-gutter)}
 .finale-panel h1,.finale-casino h1{font-size:clamp(20px,7.4cqw,31px);color:inherit;margin:0 0 12px;text-wrap:balance;line-height:1.18}
 .finale-panel h1:focus{outline:none}
 .finale-label{font-size:13px;margin:0 0 7px;color:var(--selfg);font-weight:900}
@@ -79,6 +80,7 @@
 .finale-panel .finale-inner>svg.m{width:min(48cqw,24cqh,150px);height:auto;margin:0 auto}
 .finale-success{background:linear-gradient(var(--bg) 57%,var(--okbg))}
 .finale-success h1{color:var(--okfg)}
+.phone-shell:has(.finale-combat,.finale-kinetic){box-shadow:none}
 .finale-combat{background:#fff;color:#264862}
 .finale-villager-arena{
  position:relative;margin:0 auto;width:100%;height:min(46cqh,330px);display:grid;
@@ -91,7 +93,7 @@
 .finale-villager.finale-hit{animation:finale-villager-hit .19s ease-out}
 .finale-combat .finale-actions{justify-items:center}
 .finale-combat .finale-actions .finale-main-action{width:min(48%,150px);min-height:55px;font-size:30px}
-.finale-projectiles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.finale-projectiles{position:absolute;inset:0;inset-inline:calc(-1 * (var(--panel-gutter) + var(--content-gutter)));pointer-events:none}
 .finale-projectiles span{position:absolute;top:32%;left:100%;color:#ec576e;font:900 clamp(43px,18cqw,83px)/1 Nunito,sans-serif;animation:finale-letter .395s cubic-bezier(.17,.52,.59,1) forwards;text-shadow:3px 4px #903b59;white-space:nowrap}
 @keyframes finale-villager-hit{25%{filter:sepia(1) saturate(7) hue-rotate(320deg);transform:translateX(-5px)}60%{transform:translateX(5px)}}
 @keyframes finale-letter{85%{opacity:1}to{transform:translate(-71cqw,var(--spread)) rotate(-18deg);opacity:.25}}

@@ -82,8 +82,8 @@ function puzzifyScore(groups) {
  });
 }
 
-// 用平均、偏寫詞和偏畫圖三組作答比例校正，包含接受和撤回系統配對
-const puzzifyDistanceOffsets=[-477,-705,-654,-1076,400,-436,721,-339,-91,-395,1393,546,159,618,-777];
+// 用不同作答偏好校正，涵蓋目前的筆跡分類、舊存檔的辨識結果及配對交換
+const puzzifyDistanceOffsets=[-445,-705,-654,-1076,400,-436,721,-329,-76,-390,1393,546,201,628,-767];
 function puzzifyWinner(scores) {
  return puzzifyPeople.map((person,index)=>({index,distance:person.score.reduce((sum,ideal,i)=>sum+(ideal-scores[i])**2,0)-puzzifyDistanceOffsets[index]}))
   .sort((a,b)=>a.distance-b.distance||a.index-b.index)[0].index;
@@ -102,7 +102,7 @@ function puzzifyGroups(state) {
  const writingKind=handwritingScoreShape[writing?.shape]||writing?.shape||(writing?.strokes>0?"writing":"blank");
  const writingScore=Number.isFinite(writing?.strokes)?puzzifyCalibrated.handwriting[handwritingShapes.indexOf(writingKind)]??puzzifyCalibrated.handwriting[1]:null;
  return [
-  [option(one.birthday?.variant==="social"?"birthdaySocial":"birthday",one.birthday?.variant==="social"?retakeBirthday:unitOneQuestions[0],one.birthday?.answer),option("retirement",unitOneQuestions[1],one.retirement?.answer),puzzifyCalibrated.grandma[grandmother],option("fill",unitOneQuestions[3],one.fill?.answer),puzzifyCalibrated.checkout[checkoutKind]],
+  [option(one.birthday?.variant==="social"?"birthdaySocial":"birthday",one.birthday?.variant==="social"?retakeBirthday:unitOneQuestions[0],one.birthday?.answer),puzzifyCalibrated.retirement[pictureAnswerScoreIndex(one.retirement?.answer)],puzzifyCalibrated.grandma[grandmother],option("fill",unitOneQuestions[3],one.fill?.answer),puzzifyCalibrated.checkout[checkoutKind]],
   [puzzifyCalibrated.match[matched],writingScore,option("reading",unitTwoQuestions[2],two.reading?.answer),option("gift",unitTwoQuestions[3],two.gift?.answer),puzzifyCalibrated.matchSwap[swap]],
   [puzzifyCalibrated.storyOne[story[0]?.answer],puzzifyCalibrated.storyTwo[story[1]?.answer],puzzifyCalibrated.storyThree[story[2]?.answer]],
   [puzzifyCalibrated.chair[boss.chair?.pick],puzzifyCalibrated.double[boss.double?Number(boss.double.choice==="doubled"):-1],puzzifyCalibrated.potato[boss.potato?Number(boss.potato.outcome==="saved"):-1],puzzifyCalibrated.ad[boss.ad?.entered?0:boss.ad?.declined?1:-1]],
@@ -113,6 +113,16 @@ const puzzifyDisclaimer="以上結果僅供娛樂，我們真的不是心理系�
 const puzzifyNumber=value=>new Intl.NumberFormat("zh-TW",{maximumFractionDigits:1}).format(value);
 const puzzifyDuration=seconds=>`${Math.floor(seconds/60)}分${Math.floor(seconds%60)}秒`;
 
+function puzzifyGrandmaFinances(state) {
+ const settlement=state.finale?.settlement;
+ const gotPrize=settlement?.recipient==="您的祖母"&&settlement.nominalDollars>=1000000;
+ const sold=grandmaSaleAsset(state.unitOne?.grandma?.answer)==="grandma";
+ const detail=gotPrize
+  ? (settlement.asset==="grandma"?"祖母用獎金把自己從邪惡黑貓手中購回":"祖母領走了一百萬美元")
+  : (sold?"祖母被邪惡黑貓賣掉，沒有拿到獎金把自己買回來":"祖母沒有收到一百萬美元");
+ return {title:`年度最大${gotPrize?"受益人":"受害者"}：您的祖母`,detail:[detail]};
+}
+
 function createPuzzify(state,previewScores) {
  const groups=puzzifyGroups(state),scores=previewScores??puzzifyScore(groups),winner=puzzifyWinner(scores),person=puzzifyPeople[winner];
  const unitScores=groups.map((_,unit)=>puzzifyScore(groups.map((group,i)=>i===unit?group:[])));
@@ -122,14 +132,15 @@ function createPuzzify(state,previewScores) {
  const times=record=>(record?.plays?.normal||0)+(record?.plays?.slow||0);
  const listenChoices=[
   {title:"把你阿罵賣掉",plays:times(one.grandma),seconds:one.grandma?.seconds?.grandma||0},
-  {title:"您好歡迎光臨",plays:one.checkout?.plays?.normal||0,seconds:one.checkout?.seconds?.family||0},
+  {title:"全家入店鈴聲",plays:one.checkout?.plays?.normal||0,seconds:one.checkout?.seconds?.family||0},
   {title:"One Two 福利熊",plays:one.checkout?.plays?.slow||0,seconds:one.checkout?.seconds?.px||0},
  ];
  const favorite=listenChoices.slice().sort((a,b)=>b.plays-a.plays||b.seconds-a.seconds).find(item=>item.plays>0);
  const longest=listenChoices.slice().sort((a,b)=>b.seconds-a.seconds).find(item=>item.seconds>0);
  const rhythm=two.rhythm?.result;
  const habits=[
-  ["祖母",(one.grandma?.attempts||0)+times(one.grandma)+Number(!!boss.settlement)+Number(!!one.retirement?.answer)],
+  ["家庭資產",(one.grandma?.attempts||0)+times(one.grandma)+Number(!!boss.settlement)],
+  ["信任選擇",one.retirement?.attempts||Number(!!one.retirement?.answer)],
   ["全家",(one.checkout?.attempts||0)+times(one.checkout)],
   ["感情",(two.match?.pairs?.length||0)+Number(!!two.reading?.answer)+Number(!!two.gift?.answer)],
   ["財務",[boss.chair,boss.double,boss.ad,boss.settlement].filter(Boolean).length+(ledger.purchases||0)],
@@ -177,7 +188,7 @@ function createPuzzify(state,previewScores) {
  if(skills.length)flash.push({kind:"skills",label:"年度學習成果",title:"您學會了這些",detail:skills,note:"以上內容目前均無法用於正式履歷"});
  if(facts.length)flash.push({kind:"habits",label:"年度代表性行為",title:"我們有留下紀錄",detail:facts.slice(0,4)});
  if(relationship||partner)flash.push({kind:"love",label:"年度感情狀況",title:relationship||`您把自己與${partner}配成一組`,detail:relationship&&partner?[`配對題中，您選擇了${partner}`]:[],note:"本平台未取得任何婚姻相關資格"});
- flash.push({kind:"money",label:"年度財務報告",title:"年度最大受益人：您的祖母",rows:[metric("最高寶石餘額",ledger.peak??state.gems??0),metric("累積獲得寶石",ledger.earned||0),metric("商店支出",ledger.shop||0),metric("送給下一位玩家",boss.double?.sent||0),metric("馬鈴薯相關支出",boss.potato?.cost||0),["實際美元所得","$0"],["實際支付金額","$0"]],detail:[boss.ad?.entered?"您曾經距離成為一位百萬富翁非常接近":"您今年成功保留了全部不存在的美元"],note:ledger.historical?"部分財務數字來自更新前可追溯的紀錄":null});
+ flash.push({kind:"money",label:"年度財務報告",...puzzifyGrandmaFinances(state),rows:[metric("最高寶石餘額",ledger.peak??state.gems??0),metric("累積獲得寶石",ledger.earned||0),metric("商店支出",ledger.shop||0),metric("送給下一位玩家",boss.double?.sent||0),metric("馬鈴薯相關支出",boss.potato?.cost||0),["實際美元所得","$0"],["實際支付金額","$0"]],note:ledger.historical?"部分財務數字來自更新前可追溯的紀錄":null});
  if(rhythm)flash.push({kind:"special",label:"年度特殊紀錄",title:`累積功德 ${puzzifyNumber(rhythm.points||0)}`,rows:[metric("木魚敲擊",rhythm.taps||0),["音遊命中率",`${rhythm.accuracy||0}%`]],detail:[rhythm.win?"來世安排：地獄入場資格已取消":"來世安排：地獄入場資格已確認"]});
  else if(one.retirement?.plays?.wood)flash.push({kind:"special",label:"年度特殊紀錄",title:"來源不明的木魚聲",detail:["您曾觸發來源不明的木魚聲", "我們尚未對此進行進一步研究"]});
  else if(two.reading?.result)flash.push({kind:"special",label:"年度特殊紀錄",title:"年度閱讀時間",detail:[`您在黃氏兄弟相關文章停留了 ${two.reading.readingSeconds||0} 秒`]});

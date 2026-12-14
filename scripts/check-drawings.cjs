@@ -2,9 +2,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const files = ["unit-one.js", "unit-two.js", "handwriting.js", "puzzify-data.js"];
+const files = ["unit-one.js", "unit-two.js", "puzzify-data.js"];
 const source = files.map(file => fs.readFileSync(path.join(__dirname, "..", file), "utf8")).join("\n");
-const game = new Function(source + "\nreturn {classifyHandwriting, handwritingReply, puzzifyGroups};")();
+const game = new Function(source + "\nreturn {handwritingShape, handwritingReply, puzzifyGroups};")();
 
 const arc = (x, y, rx, ry, start = 0, end = 2 * Math.PI) => Array.from({length: 37}, (_, i) => {
   const angle = start + (end - start) * i / 36;
@@ -82,12 +82,12 @@ const fixtures = [
 for (const [shape, strokes, personality] of fixtures) {
   const compact = [...strokes].reverse().map(stroke => [...stroke].reverse().map(([x, y]) => [x * .54 + 34, y * .54 + 19]));
   for (const sample of [strokes, compact]) {
-    const found = game.classifyHandwriting(sample);
-    assert.equal(found.shape, shape);
-    const feedback = game.handwritingReply({count: sample.length, ...found});
+    const found = game.handwritingShape(sample);
+    assert.equal(found, shape);
+    const feedback = game.handwritingReply({count: sample.length, shape: found});
     assert.ok(feedback.startsWith("您畫了"));
     const scoresFor = shape => game.puzzifyGroups({unitTwo: {handwriting: {shape, strokes: sample.length}}})[1][1];
-    assert.deepEqual(scoresFor(found.shape), scoresFor(personality));
+    assert.deepEqual(scoresFor(found), scoresFor(personality));
   }
 }
 console.log(`Verified ${fixtures.length * 2} drawing samples and their feedback and personality scores`);

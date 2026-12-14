@@ -54,7 +54,6 @@ body:has(.lesson.galgame:not([hidden])) .toast{visibility:hidden}
 .story-red-actions{width:min(100%,280px);display:grid;gap:3px}
 .story-red-actions button{display:block;width:100%;min-height:43px;border:0;border-radius:0;background:transparent;color:#ffa0a8;padding:4px;font:900 clamp(14px,4.9cqw,18px)/1.4 "Noto Serif TC","PMingLiU",serif;letter-spacing:.065em;text-shadow:0 0 10px #e9476080}
 .story-red-actions button:hover,.story-red-actions button:focus-visible{color:#fff2f2;text-shadow:0 0 12px #ff4660;text-decoration:underline;text-underline-offset:5px}
-.story-red-actions .story-plea{color:#ffc4ca;font-size:clamp(17px,6.2cqw,22px);text-shadow:0 0 8px #e9476055;animation:story-reveal .6s ease-out}
 .story-red-actions button:focus-visible{outline:none}
 .story-end-actions :is(a,button):focus-visible{outline-color:#ff6f7b}
 .story-end{justify-content:flex-start;overflow:hidden}

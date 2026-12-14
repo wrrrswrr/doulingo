@@ -10,9 +10,11 @@ function systemCopy(text){
  return String(text).replace(/。+(?=\s*(?:$|\r?\n|[」』]))/gu,"").replace(/。+/gu,"，");
 }
 
+const copySegmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("zh-Hant",{granularity:"word"}):null;
+
 function copyChunks(text){
  text=String(text).replace(/\s*\r?\n\s*/gu," ");
- const characters=Array.from(text),letters=[];
+ const characters=Array.from(text),letters=[],commas=[];
  const counts=[0];
  const joined=new Set();
  const keep=(from,to)=>{
@@ -24,17 +26,29 @@ function copyChunks(text){
   if(/[「『【《〈（(]/u.test(char))joined.add(i+1);
   if(char==="的"&&/\p{Script=Han}/u.test(characters[i-1]||""))joined.add(i);
   if(/[，、,！？!?]/u.test(char)&&letters.length>=2)keep(letters.at(-2),i+1);
+  if(/[，、,]/u.test(char))commas.push(i);
   counts.push(letters.length);
+ }
+ // 可以在逗號後換行，也可以繼續讀下去，但別讓逗號後只有一個字留在上一行
+ for(const comma of commas){
+  const secondLetter=letters[counts[comma+1]+1];
+  if(secondLetter!==undefined)keep(comma+1,secondLetter+1);
+ }
+ const keepMatch=({index,segment})=>{
+  const start=Array.from(text.slice(0,index)).length;
+  keep(start,start+Array.from(segment).length);
+ };
+ if(copySegmenter){
+  for(const part of copySegmenter.segment(text))if(part.isWordLike&&part.segment.length>1)keepMatch(part);
  }
  const keepRuns=[
   /[A-Za-z0-9]+(?:[.,'’:/-][A-Za-z0-9]+)*|ㄏㄐㄌㄧ|別無選擇|∪･ω･∪♥/gu,
-  /[0-9零〇一二兩三四五六七八九十百千萬億]+[ \u3000]*(?:小時|分鐘|公克|[歲秒元顆次張天個位])/gu,
+  /[0-9零〇一二兩三四五六七八九十百千萬億]+[ \u3000]*(?:美元|美金|小時|分鐘|公克|[歲秒元顆次張天個位])/gu,
+  /聖誕老人|百萬獎牌|百萬\s*YouTuber|黃氏兄弟|全家入店鈴聲|自由落體|排行榜|高麗菜|配成一組|人際關係|其他人/gu,
+  /霍金輪椅|花椒滷鴨|皇家禮衣|黃金鯉魚|邪惡黑貓|野獸先生|瑪利亞凱莉/gu,
  ];
  for(const pattern of keepRuns){
-  for(const match of text.matchAll(pattern)){
-   const start=Array.from(text.slice(0,match.index)).length;
-   keep(start,start+Array.from(match[0]).length);
-  }
+  for(const match of text.matchAll(pattern))keepMatch({index:match.index,segment:match[0]});
  }
  const chunks=[];
  let start=0;

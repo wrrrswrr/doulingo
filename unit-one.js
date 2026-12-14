@@ -7,6 +7,14 @@ const unitOneMedia = {
   px: "assets/unit-one/px-mart.mp3",
 };
 
+function grandmaSaleAsset(answer) {
+  if (!Array.isArray(answer)) return null;
+  const afterBa = answer.indexOf("把") + 1;
+  if (!afterBa) return null;
+  const object = answer.slice(afterBa);
+  return object.includes("祖母") ? "grandma" : object.includes("貓") ? "cat" : null;
+}
+
 const unitOneQuestions = [
   {
     id: "birthday", t: "normalChoice", k: "情境選擇", name: "祖父生日",
@@ -20,14 +28,14 @@ const unitOneQuestions = [
     ],
   },
   {
-    id: "retirement", t: "normalChoice", k: "圖片選擇", name: "退休生活",
-    p: "請選出一位正在積極規劃退休生活的老人",
-    images: ["grandma-knitting.webp", "grandpa-dj.webp", "grandma-stocks.webp", "grave.webp"],
+    id: "retirement", t: "normalChoice", k: "圖片選擇", name: "值得信賴的對象",
+    p: "請選擇一個值得信賴的對象",
+    images: ["professional.png", "grave.webp", "mrbeast.png", null],
     options: [
-      ["坐在搖椅上編織的祖母", "這位祖母目前具有穩定的退休生活"],
-      ["在夜店擔任 DJ 的祖父", "這位祖父正在拓展夜間事業"],
-      ["看著股票暴跌的祖母", "這位祖母可能需要延後退休"],
-      ["墳墓", "這位已完成退休生活的所有規劃"],
+      ["穿著西裝的專業人士", "您似乎對西裝抱有一定程度的信任"],
+      ["一座墓碑", "至少對方不會向您撒謊"],
+      ["手捧美金的野獸先生", "恭喜，您已被選中"],
+      ["Puzz", "正確，本題由Puzz負責審核"],
     ],
   },
   {
@@ -42,14 +50,14 @@ const unitOneQuestions = [
     },
   },
   {
-    id: "fill", t: "normalChoice", k: "填空", name: "祖父的工作",
+    id: "fill", t: "normalChoice", k: "填空", name: "吉米的工作",
     p: "請選擇最適合的答案",
-    sentence: ["不幸的是，我的祖父因為", "而失去了他的工作"],
+    sentence: ["不幸的是，吉米因為", "而失去了他的工作"],
     options: [
-      ["在辦公室大跳", "祖父大跳的時候，主管就在旁邊蹲"],
+      ["在辦公室大跳", "吉米大跳的時候，主管就在旁邊蹲"],
       ["賣掉了公司的印表機", "相關部門正在確認印表機的下落"],
-      ["成為了一名日本偶像", "我們祝福祖父的演藝事業", "idol"],
-      ["台股大跌", "我們已將此事列入祖父的財務紀錄"],
+      ["成為了一名日本偶像", "我們祝福吉米的演藝事業", "idol"],
+      ["台股大跌", "我們已將此事列入吉米的財務紀錄"],
     ],
   },
   {
@@ -63,6 +71,14 @@ const unitOneQuestions = [
     ],
   },
 ];
+
+// 圖片題沿用原本的關卡與計分資料，讓舊存檔的作答仍可計分
+const legacyPictureAnswers = ["坐在搖椅上編織的祖母", "在夜店擔任 DJ 的祖父", "看著股票暴跌的祖母", "墳墓"];
+function pictureAnswerScoreIndex(answer) {
+  const index = unitOneQuestions[1].options.findIndex(([label]) => label === answer);
+  return index >= 0 ? [0, 3, 2, 1][index] : legacyPictureAnswers.indexOf(answer);
+}
+const choseGrave = answer => answer === "一座墓碑" || answer === legacyPictureAnswers[3];
 
 const retakeBirthday={
  ...unitOneQuestions[0],variant:"social",name:"社群留言",

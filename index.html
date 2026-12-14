@@ -469,7 +469,6 @@ body.rewind .main,body.rewind .bnav{animation:rw 1.4s ease-in-out}
 <script src="game-art.js"></script>
 <script src="unit-one.js"></script>
 <script src="unit-two.js"></script>
-<script src="handwriting.js"></script>
 <script src="unit-three.js"></script>
 <script src="gangnam-animation.js"></script>
 <script src="finale.js"></script>
@@ -621,7 +620,7 @@ const UNITS=[{
 const FLAT=[];UNITS.forEach((u,ui)=>u.nodes.forEach((n,ni)=>FLAT.push({...n,ui,ni})));
 /* ---------- 預先載入：每個單元一定會出現的圖片與音檔 ---------- */
 const UNIT_ASSETS=[
- [...unitOneQuestions[1].images.map(file=>"assets/unit-one/"+file),unitOneMedia.grandma,unitOneMedia.family],
+ [...unitOneQuestions[1].images.filter(Boolean).map(file=>"assets/unit-one/"+file),unitOneMedia.grandma,unitOneMedia.family],
  ["assets/unit-two/rhythm-background.webp","assets/unit-two/rick.mp3",unitOneMedia.wood],
  ["assets/unit-three/background.webp",...["neutral","happy","cool","dark","heart"].map(mood=>`assets/unit-three/puzz-${mood}.webp`),"assets/unit-three/story.mp3","assets/unit-three/dark.mp3","assets/unit-three/daisuki.mp3"],
  ["potato.webp","fries.webp","villager.webp","prize.webp","gangnam.mp3","villager.mp3","hurt-1.mp3","hurt-2.mp3","hurt-3.mp3"].map(file=>"assets/finale/"+file),
@@ -752,6 +751,7 @@ const SFX=(()=>{let C=null,drone=null,bgm=null,bgmNoise=null;
   },
   hit:()=>{tone(120,.35,{type:"square",v:.13,f2:50});noise(.25,{v:.2,f:300})},
   tick:()=>tone(1900,.02,{type:"square",v:.035}),
+  meritCount:number=>tone({3:523,2:587,1:659,0:880}[number],number ? .14 : .26,{type:"triangle",v:.21}),
   jackpot:()=>[0,1,2,3,4,5,6,7].forEach(i=>tone(660*Math.pow(1.122,i),.12,{type:"square",v:.06,t:i*.06})),
   type:()=>tone(70+Math.random()*40,.06,{type:"sawtooth",v:.06}),
   boing:()=>tone(180,.35,{v:.2,f2:760}),
@@ -979,6 +979,7 @@ function showChestReward(key,index){
    closeModal();
    if(state==="chest"&&LS.node===index){closeLesson();return}
    learn();
+   scrollToCurrentNode();
    chrome();
   };
  });
@@ -1091,7 +1092,7 @@ function rank(){
  S.rankVisits={xp:S.xp,tier,total:(S.rankVisits?.total||0)+1};
  save();
  const overtaken=board.filter(player=>!player.me&&player.xp>previous&&player.xp<=S.xp).length;
- if(tier===6&&tier!==priorTier)say("您已成功進入祖母聯賽。請向其他祖母學習");
+ if(tier===6&&tier!==priorTier)say(`您已成功進入${title}，聖誕老人等您很久了`);
  else if(Number.isFinite(previous)&&overtaken)say("您的聯賽名次上升了");
  const surpassed=Math.round(board.filter(player=>!player.me&&player.xp<S.xp).length/(board.length-1)*100);
  const rows=board.map((person,i)=>{
@@ -1101,7 +1102,7 @@ function rank(){
    `<li class="side-rank-row${person.me?" side-rank-you":""}"><button type="button" data-rank-detail="${i}"${person.me?' aria-current="true"':""}><span class="side-place">${place}</span><span class="side-avatar${person.me?" player-avatar":""}" aria-hidden="true" style="--npc:${person.color}">${person.me?dressedPuzz(M,selectedAvatar()):""}</span><span class="side-player">${esc(person.name)}</span><b>${person.xp.toLocaleString("zh-TW")} XP</b></button></li>`;
  }).join("");
  $("view").innerHTML='<div class="page pad side-page"><header class="side-hero leagues-hero" style="--side-color:'+bottom+'">'+I.shield(top,bottom)+'<div><h1>'+title+'</h1><p>第 '+position+' 名 · 領先 '+surpassed+'% 的同組學員</p></div><button type="button" class="side-explain" id="league-info" aria-label="聯賽說明">?</button></header><ol class="side-rank">'+rows+'</ol></div>';
- $("league-info").onclick=()=>modal('<h2>聯賽說明</h2><p>'+sideLeagues.map(([name])=>name).join(' → ')+'</p><p>累積 XP 可進入前段聯賽，後段聯賽也會依課程進度和已發生的事件開放。</p>'+(tier===6?'<p>您已成功進入祖母聯賽，請向其他祖母學習。</p>':'')+'<div class="btns"><button class="btn w" data-close>關閉</button></div>');
+ $("league-info").onclick=()=>modal('<h2>聯賽說明</h2><p>'+sideLeagues.map(([name])=>name).join(' → ')+'</p><p>累積 XP 可進入前段聯賽，後段聯賽也會依課程進度和已發生的事件開放。</p>'+(tier===6?`<p>您已進入${title}，聖誕老人等您很久了</p>`:'')+'<div class="btns"><button class="btn w" data-close>關閉</button></div>');
  $("view").querySelectorAll("[data-rank-detail]").forEach(button=>button.onclick=()=>{
   const person=board[+button.dataset.rankDetail];
   const note=person.me?"您的排名會依累積 XP 更新":person.message||"本週已完成學習";
@@ -1400,7 +1401,9 @@ function startStory(node){
 }
 function closeLesson(){
  if(firstRecapOpen)return;
- clearLS();$("L").hidden=true;
+ const lesson=$("L");
+ if(lesson.contains(document.activeElement))document.activeElement.blur();
+ clearLS();lesson.hidden=true;
  $("main").inert=$("bnav").inert=false;
  if(practiceSession){S=practiceSession.original;practiceSession=null}
  foot.hidden=false;
@@ -1409,8 +1412,17 @@ function closeLesson(){
 }
 function scrollToCurrentNode(){
  const main=$("main"),node=S.done>0&&$("view").querySelector(`[data-i="${Math.min(S.done,FLAT.length-1)}"]`);
- if(!node)return;
- main.scrollTop+=node.getBoundingClientRect().top-main.getBoundingClientRect().top-(main.clientHeight-node.offsetHeight)/2;
+ if(!node){main.scrollTop=0;return}
+ const center=()=>{
+  main.scrollTop+=node.getBoundingClientRect().top-main.getBoundingClientRect().top-(main.clientHeight-node.offsetHeight)/2;
+ };
+ center();
+ // 關閉課程或寶箱後，等手機瀏覽器完成焦點與版面更新再檢查目前關卡的位置
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(!node.isConnected||route()!=="learn"||!$("L").hidden)return;
+  const bounds=main.getBoundingClientRect(),target=node.getBoundingClientRect();
+  if(target.top<bounds.top||target.bottom>bounds.bottom)center();
+ }));
 }
 function markLessonExit(){
  if(practiceSession||!Number.isInteger(LS?.node))return;
@@ -1450,6 +1462,11 @@ function openPuzzify(replace=false){
   delete S.recapHistory;
  }
  const recap=S.recap;
+ for(const card of recap.data.cards){
+  if(card.kind==="favorite"&&card.title==="〈您好歡迎光臨〉")card.title="〈全家入店鈴聲〉";
+  if(card.kind==="money")Object.assign(card,puzzifyGrandmaFinances(S));
+ }
+ if(recap.data.favorite==="您好歡迎光臨")recap.data.favorite="全家入店鈴聲";
  firstRecapOpen=!recap.completed;
  state="puzzify";
  LS={tm:[],cl:[]};
@@ -1505,13 +1522,12 @@ const R={
  loveMatch(q){
   const record=normalRecord(q.id);
   const right=shuffle(q.right.map((_,i)=>i)),pairs=new Map();
+  const dismissOnPair=new Set();
   let left=null,partner=null,swapped=false,gaveUp=false,swapping=false;
   const note=text=>{$("love-pair-note").textContent=text};
-  const systemNotice=(title,detail)=>{
-   const el=$("love-system-notice");
-   el.classList.add("on");
-   el.firstElementChild.innerHTML=balancedCopy(title);
-   el.lastElementChild.innerHTML=balancedCopy(detail);
+  const systemNotice=(...lines)=>{
+   dismissOnPair.clear();
+   $("love-system-notice").innerHTML=lines.map(line=>balancedCopy(line)).join("<br>");
    SFX.notice();
   };
   const pairedLeft=member=>[...pairs].find(([,p])=>p===member)?.[0];
@@ -1536,15 +1552,15 @@ const R={
    if(mine===undefined||mine===0||theirs===undefined||theirs===0)return false;
    swapped=swapping=true;
    const affected=["L0",`L${theirs}`,"R0",`R${mine}`];
-   systemNotice("系統正在交換配對",`您與${q.right[mine]}、${q.left[theirs]}與系統`);
+   systemNotice("系統正在交換配對");
    paint(affected,"system-pending");
    LS.tm.push(setTimeout(()=>{
     swapping=false;
     pairs.set(0,0);pairs.set(theirs,mine);left=partner=null;
     paint(affected,"system-swap");
     SFX.swap();
-    systemNotice("系統已強制交換配對",`您已與系統配對，${q.left[theirs]}與${q.right[mine]}配成一組`);
-    note("");
+    systemNotice(`您已與系統配對，${q.left[theirs]}`,`與${q.right[mine]}配成一組`);
+    note(q.replies[`${theirs}-${mine}`]);
    },motionReduced()?350:750));
    return true;
   };
@@ -1554,20 +1570,29 @@ const R={
    const matched=isLeft?(pairs.has(i)?i:undefined):pairedLeft(i);
    if(matched!==undefined){
     // 系統換過之後，「您」或「系統」被拆開就放棄
-    const giveUp=swapped&&!gaveUp&&matched===0&&pairs.get(0)===0;
+    const previousPartner=pairs.get(matched);
+    const giveUp=swapped&&!gaveUp&&matched===0&&previousPartner===0;
     pairs.delete(matched);
     left=isLeft?i:null;
     partner=isLeft?null:i;
     if(giveUp){
      gaveUp=true;
-     systemNotice("系統已停止自動配對","我們尊重您的決定，但系統大概會一直記得這件事");
+     systemNotice("我們尊重您的決定，但系統大概會一直記得這件事");
+    }
+    if($("love-system-notice").textContent){
+     dismissOnPair.add(`L${matched}`);
+     dismissOnPair.add(`R${previousPartner}`);
     }
     note("已撤回配對");
    }else if(isLeft)left=left===i?null:i;
    else partner=partner===i?null:i;
    if(matched===undefined&&left!==null&&partner!==null){
     pairs.set(left,partner);
-    note(q.replies[`${left}-${partner}`]||"配對成功");
+    if(dismissOnPair.has(`L${left}`)||dismissOnPair.has(`R${partner}`)){
+     $("love-system-notice").replaceChildren();
+     dismissOnPair.clear();
+    }
+    note(q.replies[`${left}-${partner}`]);
     left=partner=null;
     if(trySwap())return;
     SFX.ok();
@@ -1581,15 +1606,15 @@ const R={
    if(space){loveProgress().atmosphere=true;unlockAchievement("atmosphere")}
    return {fb:space?"配對結果已記錄":swapped&&!gaveUp?"本次配對由系統協助完成，我們非常滿意":"我們非常滿意這次的配對結果",effect:space?"space":null};
   }};
-  const button=(side,member,text)=>`<button class="mt" data-side="${side}" data-member="${member}" data-label="${text}" aria-pressed="false"><span class="pair-id" aria-hidden="true" hidden></span><span>${text}</span></button>`;
-  return [`<div class="love-match-intro"><p class="love-intro">本單元將協助您建立良好的人際關係</p><div class="love-system-notice" id="love-system-notice" role="status" aria-atomic="true"><strong></strong><span></span></div></div><div class="mtx love-match"><div>${q.left.map((s,i)=>button("left",i,s)).join("")}</div><div>${right.map(i=>button("right",i,q.right[i])).join("")}</div></div><p class="love-pair-note" id="love-pair-note" role="status"></p>`,bind];
+  const button=(side,member,text)=>`<button class="mt" data-side="${side}" data-member="${member}" data-label="${text}" aria-pressed="false"><span class="pair-id" aria-hidden="true" hidden></span><span class="pair-label keep-together${text.length>8?" pair-label-long":""}">${text}</span></button>`;
+  return [`<div class="love-match-intro"><p class="love-intro">本單元將協助您建立良好的人際關係</p><p class="listening-note" id="love-system-notice" role="status" aria-atomic="true"></p></div><div class="mtx love-match"><div>${q.left.map((s,i)=>button("left",i,s)).join("")}</div><div>${right.map(i=>button("right",i,q.right[i])).join("")}</div></div><p class="love-pair-note" id="love-pair-note" role="status"></p>`,bind];
  },
  loveWrite(q){
   const record=normalRecord(q.id);
   const glyph=gameGlyph;
-  let strokes=[],active=null,clears=0,seconds=0,total=0,recognizerReady=false;
+  let strokes=[],active=null,clears=0,seconds=0,total=0;
   const stop=()=>{if(active){seconds+=(performance.now()-active.start)/1000;active=null}};
-  cur={ready:()=>recognizerReady,res:()=>{
+  cur={ready:()=>true,res:()=>{
    stop();
    const points=strokes.flat();
    let length=0;
@@ -1604,11 +1629,10 @@ const R={
     cells.add(`${Math.floor(x/37.5)}-${Math.floor(y/37.5)}`);
    }
    const stats={count:strokes.length,clears,seconds,coverage:cells.size/64,pathLength:length,
-    span:points.length?Math.max(maxX-minX,maxY-minY):0,central:points.length?central/points.length:0};
-   Object.assign(stats,classifyHandwriting(strokes));
-   if(stats.recognized)record.recognized=stats.recognized;
-   else delete record.recognized;
-   record.shape=stats.shape||"writing";
+    span:points.length?Math.max(maxX-minX,maxY-minY):0,central:points.length?central/points.length:0,
+    shape:handwritingShape(strokes)??"writing"};
+   delete record.recognized;
+   record.shape=stats.shape;
    record.strokes=stats.count;
    record.totalStrokes=(record.totalStrokes||0)+total;
    record.writingSeconds=seconds;
@@ -1627,8 +1651,8 @@ const R={
    const canvas=$("love-canvas"),ctx=canvas.getContext("2d");
    const ink=getComputedStyle(canvas).color;
    ctx.scale(2,2);ctx.lineWidth=6;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=ink;ctx.fillStyle=ink;
-   const point=e=>{
-    const box=canvas.getBoundingClientRect(),clamp=n=>Math.min(299.99,Math.max(0,n));
+   const point=(e,box=canvas.getBoundingClientRect())=>{
+    const clamp=n=>Math.min(299.99,Math.max(0,n));
     return [clamp((e.clientX-box.left)*300/box.width),clamp((e.clientY-box.top)*300/box.height)];
    };
    canvas.onpointerdown=e=>{
@@ -1639,8 +1663,8 @@ const R={
     canvas.setPointerCapture(e.pointerId);
     ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill();
    };
-   const extend=e=>{
-    const before=active.last,after=point(e);
+   const extend=(e,box)=>{
+    const before=active.last,after=point(e,box);
     if(before[0]===after[0]&&before[1]===after[1])return;
     active.last=after;
     const steps=Math.max(1,Math.ceil(Math.hypot(after[0]-before[0],after[1]-before[1])/12));
@@ -1649,24 +1673,19 @@ const R={
     }
     ctx.beginPath();ctx.moveTo(...before);ctx.lineTo(...after);ctx.stroke();
    };
-   canvas.onpointermove=e=>{if(active?.id===e.pointerId)extend(e)};
+   canvas.onpointermove=e=>{
+    if(active?.id!==e.pointerId)return;
+    const box=canvas.getBoundingClientRect();
+    for(const sample of e.getCoalescedEvents?.()||[])extend(sample,box);
+    extend(e,box);
+   };
    canvas.onpointerup=e=>{if(active?.id===e.pointerId){extend(e);stop()}};
    canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(active?.id===e.pointerId)stop()};
    $("love-clear").onclick=()=>{
     stop();strokes=[];clears++;ctx.clearRect(0,0,300,300);
    };
-   const check=$("chk");
-   check.textContent="載入辨識中…";
+   $("chk").textContent="確認";
    upd();
-   const enable=()=>{
-    if(!canvas.isConnected||state!=="ask")return;
-    recognizerReady=true;
-    check.textContent="確認";
-    upd();
-   };
-   const timeout=setTimeout(enable,8000);
-   LS.tm.push(timeout);
-   loadHanziLookup().then(()=>{clearTimeout(timeout);enable()});
   };
   return [`<div class="glyph-card">${glyph}<dl><dt>讀音 </dt><dd>ㄞˋ</dd><dt>部首 </dt><dd>心</dd><dt>總筆畫 </dt><dd>214 畫</dd><dt>字義 </dt><dd>對某個對象產生超出一般使用者服務範圍的情感</dd></dl></div><div class="love-board">${glyph}<canvas id="love-canvas" width="600" height="600" aria-label="在米字格內自由書寫"></canvas></div><div class="love-board-actions normal-tools"><button class="btn ghost" id="love-clear">清除筆跡</button></div>`,bind];
  },
@@ -1680,8 +1699,8 @@ const R={
   };
   if(q.variant)record.variant=q.variant;
   if(q.images){record.encountered=true;save()}
-  let selected=-1;
-  let visibleMs=0,visibleSince=document.hidden?null:performance.now();
+  let selected=-1,canAnswer=!q.passage;
+  let visibleMs=0,visibleSince=document.hidden?null:performance.now(),decisionStart=0;
   const saveVisibleTime=()=>{
    const now=performance.now();
    if(visibleSince!==null)visibleMs+=now-visibleSince;
@@ -1691,11 +1710,13 @@ const R={
    document.addEventListener("visibilitychange",saveVisibleTime);
    LS.cl.push(()=>document.removeEventListener("visibilitychange",saveVisibleTime));
   }
-  const label=i=>String.fromCharCode(65+i);
-  const choices=q.options.map(([text],i)=>q.images
-   ?`<button class="pcard" data-n="${i}" aria-label="${text}" aria-pressed="false"><img class="normal-picture" src="assets/unit-one/${q.images[i]}" alt=""><span><b>${label(i)}</b></span></button>`
-   :`<button class="opt" data-n="${i}" aria-pressed="false"><span>${balancedCopy(text)}</span></button>`).join("");
-  cur={ready:()=>selected>=0,pick:i=>{
+  const choices=q.options.map(([text],i)=>{
+   if(!q.images)return `<button class="opt" data-n="${i}" aria-pressed="false"><span>${balancedCopy(text)}</span></button>`;
+   const art=q.images[i]?`<img class="normal-picture" src="assets/unit-one/${q.images[i]}" alt="">`:`<span class="normal-picture picture-puzz" aria-hidden="true">${M("normal")}</span>`;
+   return `<button class="pcard" data-n="${i}" aria-label="${esc(text)}" aria-pressed="false">${art}</button>`;
+  }).join("");
+  cur={ready:()=>canAnswer&&selected>=0,pick:i=>{
+   if(!canAnswer)return;
    const option=q.options[i];
    if(!option)return;
    const [text,,sound]=option;
@@ -1718,16 +1739,30 @@ const R={
    record.answer=answer;
    if(sound==="sixtySeven")stop();
    else if(sound&&!previewVolumes[sound]){record.plays[sound]=(record.plays[sound]||0)+1;play(sound,{volume:sound==="wood"?.95:.68})}
-   if(q.passage){saveVisibleTime();record.readingSeconds=Math.round(visibleMs/1000)}
+   if(q.passage){
+    saveVisibleTime();
+    record.readingSeconds=Math.round(visibleMs/1000);
+    record.decisionSeconds=Math.round((visibleMs-decisionStart)/1000);
+   }
    const effect=q.id==="gift"&&selected===2&&!loveProgress().rhythm?.result?"rhythm":null;
    const meme=(q.id==="birthday"||q.id==="retirement"||q.id==="reading")&&selected>0||q.id==="gift"&&selected===2||q.id==="fill"&&selected!==3;
    return {fb,extra:q.closing,effect,meme,replaceSuccessSound:sound==="wood"};
   }};
   const line=q.sentence?`${balancedCopy(q.sentence[0])}<span class="blank" id="bl">&nbsp;</span>${balancedCopy(q.sentence[1])}`:q.dialogue?balancedCopy(q.dialogue):"";
   const dialogue=line?`<div class="quiz-dialogue"><div class="quiz-puzz">${M("normal")}</div><div class="quiz-bubble"><p class="sent">${line}</p></div></div>`:"";
-  const passage=q.passage?`<article class="love-read"><p><small>建議閱讀時間 3 分鐘</small></p><p data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></article><h2 class="love-prompt">${balancedCopy(q.prompt)}</h2>`:"";
-  return [passage+dialogue+`<div class="${q.images?"cards":"opts"}">${choices}</div>`,()=>{
+  const answers=`<div class="${q.images?"cards":"opts"}">${choices}</div>`;
+  const body=q.passage?`<article class="reading-stage" id="reading-stage" aria-label="閱讀文章"><p class="reading-voice" id="reading-voice" aria-hidden="true"></p><p class="visually-hidden" data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></article><div class="reading-answers" id="reading-answers" hidden><h2 class="love-prompt">${balancedCopy(q.prompt)}</h2>${answers}<details class="reading-review"><summary>重看文章</summary><p data-literal-copy>${balancedCopy(q.passage,{literal:true})}</p></details></div><p class="visually-hidden" id="reading-status" role="status"></p>`:dialogue+answers;
+  return [body,()=>{
    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>cur.pick(+b.dataset.n));
+   if(q.passage)LS.cl.push(animateReadingPassage($("reading-voice"),q.passage,()=>{
+    saveVisibleTime();
+    decisionStart=visibleMs;
+    canAnswer=true;
+    $("reading-stage").hidden=true;
+    $("reading-answers").hidden=false;
+    $("reading-status").textContent="文章已播放完畢，可以開始作答";
+    upd();
+   }));
   }];
  },
  normalListening(q){
@@ -2136,8 +2171,11 @@ function startMeritGame(merit){
  // 網頁偵測不到 iPhone 的靜音開關；不支援「不受靜音影響」設定的舊版 iPhone 先提醒一次
  const oldIPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!navigator.audioSession;
  if(oldIPhone&&!(S.mute&&S.musicOff))display("聽不到聲音的話，請關閉 iPhone 的靜音模式");
- LS.tm.push(setTimeout(()=>countdown.textContent="2",1000),setTimeout(()=>countdown.textContent="1",2000),setTimeout(()=>{
+ const count=number=>{countdown.textContent=number;SFX.meritCount(number)};
+ count(3);
+ LS.tm.push(setTimeout(()=>count(2),1000),setTimeout(()=>count(1),2000),setTimeout(()=>{
   countdown.remove();
+  SFX.meritCount(0);
   start=performance.now();running=true;fish.disabled=false;fish.focus({preventScroll:true});
   if(!S.musicOff){
    // 從目前的節拍時間開始播（音樂晚到也會對齊），之後改用音效系統的時鐘
@@ -2162,9 +2200,8 @@ function ask(){
  const [body,bind]=R[q.t](q);
  const progress=LS.normal?FLAT[LS.node].ni:LS.i;
  const total=LS.normal?normalUnitNodes().length:LS.qs.length;
- const choiceDialogue=q.t==="normalChoice"&&!q.images&&!q.passage;
  const questionTitle=`<h1>${balancedCopy(q.p)}</h1>`;
- const questionLayout=q.images?" picture-question":q.id==="grandma"?" grandma-question":q.id==="match"?" match-question":q.t==="loveWrite"?" write-question":choiceDialogue?" short-question":q.id==="checkout"||q.passage?" long-question":" short-question";
+ const questionLayout=q.images?" picture-question":q.id==="grandma"?" grandma-question":q.id==="match"?" match-question":q.t==="loveWrite"?" write-question":q.passage?" reading-question":q.id==="checkout"?" long-question":" short-question";
  app.innerHTML=`<div class="top"><button class="x" id="quit" aria-label="離開課程">${I.x}</button>
  <div class="bar" role="progressbar" aria-label="課程進度" aria-valuenow="${progress}" aria-valuemax="${total}"><i style="width:${LS.normal?progress/total*100:Math.min(100,Math.max(4,progress/total*100+(lv===3?(Math.random()*40-20):0)))}%"></i>${lv===4?"<em>進度：有</em>":""}</div>
  <div class="hearts" title="愛心">${I.heart}${S.sup&&lv<2?"∞":MAD.hp[lv]}</div></div>
@@ -2185,7 +2222,7 @@ function judge(){
   save();
   missionEvent("correct");
   if(r.meme)missionEvent("meme");
-  if(q.id==="retirement"&&record.answer==="墳墓")missionEvent("grave");
+  if(q.id==="retirement"&&choseGrave(record.answer))missionEvent("grave");
   if(r.effect==="space")missionEvent("atmosphere");
   if(q.id==="handwriting")missionEvent("handNote");
   const progress=app.querySelector('[role="progressbar"]');
@@ -2415,9 +2452,9 @@ function go(){
  else if(r==="settings")openSettings();
  else if(r==="avatar"){profile();avatarPage()}
  else if(r==="super"){learn();superPage()}
- if(r!=="super")$("main").scrollTop=0;
  // 學習頁一律捲到目前的關卡，不論是重新開網頁、切換分頁回來還是上完課回來
- if((!r||r==="learn")&&S.welcome)scrollToCurrentNode();
+ if(r==="learn"&&S.welcome)scrollToCurrentNode();
+ else if(r!=="super")$("main").scrollTop=0;
  warmUpcomingAssets();
 }
 window.addEventListener("hashchange",()=>{if(resultTest)return;closePuzzDance?.();$("phone").querySelector(".side-store-show")?.remove();$("toast").classList.remove("on");closeModal();if($("L").hidden)go();else closeLesson()});

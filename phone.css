@@ -19,7 +19,7 @@ body{display:grid;place-items:center;background:transparent}
 .phone-shell button:focus-visible,.phone-shell a:focus-visible{outline-offset:-3px}
 .phone-shell :is(h1,h2,h3,p,.hd,.story-choice){line-break:strict;text-wrap:pretty}
 .phone-shell :is(h1,h2,h3,.love-prompt){text-wrap:balance}
-.phone-shell :is(.story-dialogue-text,.story-red-lines p,.story-end-copy p){white-space:pre-line;text-wrap:wrap;line-break:auto}
+.phone-shell .story-dialogue-text{white-space:pre-line;text-wrap:wrap;line-break:auto}
 .phone-shell .main{
  position:absolute;inset:0 0 var(--tab-height);margin:0;max-width:none;min-height:0;
  display:block;padding:0;overflow:hidden auto;overscroll-behavior:contain;scroll-padding-top:var(--status-height);
@@ -147,8 +147,11 @@ body{display:grid;place-items:center;background:transparent}
 .opt b{width:23px;height:23px;font-size:10px;border-radius:6px}
 .lesson .picture-question{display:flex;flex-direction:column;flex:1}
 .lesson .picture-question .cards{flex:1;grid-template-rows:repeat(2,minmax(0,1fr))}
-.lesson .pcard{display:grid;place-items:center;align-content:center;padding:6px;gap:5px;font-size:12px;border-radius:14px}
-.lesson .pcard .normal-picture{aspect-ratio:auto;height:min(35cqw,25cqh);width:100%;object-fit:contain}
+.lesson .pcard{display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0;padding:3px;font-size:12px;border-radius:14px}
+.lesson .pcard .normal-picture{aspect-ratio:auto;height:min(39cqw,27cqh);max-height:100%;width:100%;object-fit:contain}
+.lesson .pcard .picture-puzz{display:grid;place-items:center}
+.picture-puzz svg{height:100%;max-width:174px;max-height:100%}
+.picture-puzz *{animation:none!important}
 .pcard span b{width:18px;height:17px;font-size:10px}
 .lesson .sent{font-size:clamp(16px,5cqw,20px);margin:1px 0 13px;line-height:1.75}
 .listen{gap:13px;margin:4px 0 9px}
@@ -181,9 +184,10 @@ body{display:grid;place-items:center;background:transparent}
 .match-question{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;flex:1}
 .love-match{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-self:center;max-height:350px}
 .love-match>div{gap:clamp(6px,1.3cqh,10px);grid-template-rows:repeat(5,minmax(0,1fr))}
-.love-match .mt{min-height:clamp(39px,8.3cqh,59px);font-size:clamp(13px,4.15cqw,17px);padding:4px 7px;border-radius:12px;border-bottom-width:3px;line-height:1.2}
+.love-match .mt{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:clamp(39px,8.3cqh,59px);font-size:clamp(13px,4.15cqw,17px);padding:4px 6px;border-radius:12px;border-bottom-width:3px;line-height:1.2}
 .love-match .mt.paired{border-color:color-mix(in srgb,currentColor 27%,transparent)}
-.love-match .mt .pair-id{display:inline-grid;place-items:center;padding:0 5px;margin-right:4px;min-width:17px;font-size:11px;border-radius:5px;background:var(--bg);color:var(--h)}
+.love-match .mt .pair-id{display:inline-grid;place-items:center;flex:none;padding:0 4px;min-width:16px;font-size:10px;border-radius:5px;background:var(--bg);color:var(--h)}
+.love-match .pair-label-long{font-size:clamp(11px,3.4cqw,14px)}
 .love-pair-note{min-height:2.6em;margin:7px 0 3px;font-size:13px;line-height:1.35}
 .lesson .glyph-card{grid-template-columns:58px 1fr;gap:8px;margin-bottom:10px}
 .glyph-card dl{font-size:clamp(13px,4.3cqw,16px);line-height:1.51}
@@ -195,8 +199,6 @@ body{display:grid;place-items:center;background:transparent}
 .lesson .love-board .love-glyph{inset:13%;width:74%;height:74%}
 .love-board-actions{margin-top:5px}
 .love-board-actions .btn{min-height:34px;font-size:12px}
-.love-read{padding:10px;margin-bottom:10px}
-.love-read p{margin-bottom:6px}
 .phone-shell .modal{position:absolute;inset:0;place-items:end center}
 .phone-shell .sheet{width:100%;max-height:100%;overflow:auto;padding:17px 14px 19px;border-radius:18px 18px 0 0}
 .settings-policy{max-height:50cqh}
@@ -296,7 +298,7 @@ body{display:grid;place-items:center;background:transparent}
 .award-mark{stroke:color-mix(in srgb,var(--award) 60%,#202347)}
 .award-locked{filter:grayscale(.92);opacity:.64}
 @container (max-width:320px){
- .lesson .pcard .normal-picture{height:min(33cqw,17cqh)}
+ .lesson .pcard .normal-picture{height:min(37cqw,21cqh)}
  .lesson .love-board,.lesson .love-board-actions{width:min(100%,42cqh,260px)}
  .topbar .stat{font-size:12px}
 }

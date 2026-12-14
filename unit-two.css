@@ -1,11 +1,25 @@
 .love-intro{font-size:14px;color:var(--mute);margin:0 0 8px}
 .love-match .mt.p4{background:light-dark(#ffdfed,#522d46)}
 .love-pair-note{margin:7px 0;color:var(--mute);font-size:13px}
-.love-read{margin:0 0 14px;padding:12px;border:2px solid var(--line);border-radius:13px;background:var(--soft);font-size:14px;line-height:1.75}
-.love-read p{margin:0 0 6px}
-.love-read p:last-child{margin:0}
-.love-read small{display:block;color:var(--mute);line-height:1.5}
 .love-prompt{font-size:16px;margin:0 0 9px;line-height:1.45;text-wrap:balance}
+.lesson #question-body.reading-question{display:flex;flex:1;flex-direction:column}
+.reading-stage{flex:1;display:grid;place-items:center;min-height:8em;padding:12px 6px 26px}
+.reading-voice{width:100%;margin:0;text-align:center;font-size:clamp(23px,7.5cqw,35px);font-weight:900;line-height:1.48;text-wrap:balance}
+.reading-voice[data-tone="emphasis"]{font-size:clamp(25px,8.6cqw,39px);color:var(--selfg)}
+.reading-voice[data-tone="question"]{font-size:clamp(25px,8.3cqw,37px);color:var(--blue)}
+.reading-glyph{display:inline-block;animation:reading-enter .26s ease-out var(--reading-at) both}
+.reading-voice[data-tone="soft"] .reading-glyph{animation-name:reading-soft;animation-duration:.38s}
+.reading-voice[data-tone="emphasis"] .reading-glyph{animation-name:reading-emphasis;animation-duration:.34s}
+.reading-voice[data-tone="question"] .reading-glyph{animation-name:reading-question;animation-duration:.31s}
+@keyframes reading-enter{from{opacity:0;transform:translateY(.17em)}}
+@keyframes reading-soft{from{opacity:0;filter:blur(.12em)}}
+@keyframes reading-emphasis{0%{opacity:0;transform:scale(.78)}65%{transform:scale(1.08)}}
+@keyframes reading-question{0%{opacity:0;transform:translateY(.24em) rotate(-5deg)}65%{transform:translateY(-.08em)}}
+.reading-answers{margin-top:clamp(26px,8cqh,72px)}
+.reading-answers .opts{margin-top:10px}
+.reading-review{margin-top:12px;color:var(--mute);font-size:13px;line-height:1.6}
+.reading-review summary{cursor:pointer;font-weight:800}
+.reading-review p{margin:5px 0 0}
 .feedback-extra{font-weight:800}
 .glyph-card{display:grid;grid-template-columns:60px 1fr;align-items:center;gap:9px;margin:0 0 12px}
 .glyph-card dl{margin:0;font-size:13px}
@@ -139,14 +153,11 @@
 
 /* 系統先標出原本的兩對，再顯示交換後的組合 */
 .love-match .mt .pair-id[hidden]{display:none}
-.love-match .mt.system-pending,.love-match .mt.system-swap{outline:3px solid light-dark(#bc303f,#ff8c98);outline-offset:2px}
-.love-match .mt.system-pending{animation:system-pending .75s ease-in-out}
-.love-match .mt.system-swap{animation:system-swap .9s ease-out}
-@keyframes system-pending{45%{transform:translateY(-3px);box-shadow:0 0 0 4px #e5484d38}}
-@keyframes system-swap{15%{transform:scale(1.08) rotate(-2deg)}30%{transform:scale(1.02) rotate(2deg)}45%{transform:rotate(-1deg)}60%{transform:none}}
-.love-system-notice:not(.on){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.love-match-intro:has(.love-system-notice.on) .love-intro{display:none}
-.love-system-notice.on{display:grid;gap:2px;margin:0 0 8px;padding:6px 9px;border-left:4px solid light-dark(#bc303f,#ff8c98);border-radius:8px;background:light-dark(#ffe8eb,#542733);color:light-dark(#7e2031,#fff2f4);font-size:13px;line-height:1.3;animation:system-alert-in .25s ease-out}
-.love-system-notice strong{font-weight:900}
-@keyframes system-alert-in{from{transform:translateY(-6px) scale(.96);opacity:0}}
-@media (prefers-reduced-motion:reduce){.love-match .mt.system-pending,.love-match .mt.system-swap,.love-system-notice.on{animation:none}}
+.love-match .mt.system-pending,.love-match .mt.system-swap{outline:2px solid light-dark(#79ad62,#91bb76);outline-offset:1px}
+.love-match-intro .listening-note:empty{margin:0}
+@media (prefers-reduced-motion:no-preference){
+ .love-match .mt.system-pending{animation:pair-pending .75s ease-in-out}
+ .love-match .mt.system-swap .pair-id{animation:pair-number .46s ease-out}
+}
+@keyframes pair-pending{45%{transform:translateY(-3px)}}
+@keyframes pair-number{0%{opacity:.15;transform:translateY(4px)}60%{transform:translateY(-1px)}}

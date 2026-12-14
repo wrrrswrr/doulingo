@@ -9,8 +9,8 @@ function sideFlags(s){
  };
 }
 
-const defaultPlayerNames=["Puzz天崩開局穿越整頓情勒仔多鄰國","Puzz重生歸來覺醒滿級系統整頓教育界","Puzz天崩開局穿越成為豪門棄犬","Puzz穿越貴族學院整頓惡毒情勒仔","Puzz重生之真少爺歸來整頓冒牌吉祥物","Puzz天崩開局覺醒讀心術全員惡人","Puzz穿越異世界靠滿級功德逆天改命","Puzz重生歸來手撕惡毒祖母奪回億萬家產","Puzz天崩開局慘遭退婚覺醒戀愛系統","Puzz穿越豪門整頓偏心父母與惡毒假少爺","Puzz天崩開局被逐出豪門後全家火葬場","Puzz重生之霸凌我的人全部跪求原諒","Puzz天崩開局穿越整頓全家便利商店","Puzz重生歸來覺醒百萬美金返利系統"];
-const playerName=s=>s.name||s.generatedName||"人格學習者";
+const defaultPlayerNames=["Puzz天崩開局穿越整頓情勒仔多鄰國","Puzz重生歸來覺醒滿級系統整頓教育界","Puzz天崩開局穿越成為豪門棄犬","Puzz穿越貴族學院整頓惡毒情勒仔","Puzz重生之真少爺歸來整頓冒牌吉祥物","Puzz天崩開局覺醒讀心術全員惡人","Puzz穿越異世界靠滿級功德逆天改命","Puzz重生歸來手撕反派管家奪回億萬家產","Puzz天崩開局慘遭退婚覺醒戀愛系統","Puzz穿越豪門整頓偏心父母與惡毒假少爺","Puzz天崩開局被逐出豪門後全家火葬場","Puzz重生之霸凌我的人全部跪求原諒","Puzz天崩開局穿越整頓全家便利商店","Puzz重生歸來覺醒百萬美金返利系統"];
+const playerName=s=>s.name||s.generatedName?.replace("惡毒祖母","反派管家")||"人格學習者";
 
 function profileRecords(s){
  const flags=sideFlags(s),one=s.unitOne||{},boss=s.finale||{},ledger=s.recapLedger||{};
@@ -18,7 +18,7 @@ function profileRecords(s){
  const complete=[flags.unitOne,flags.unitTwo,flags.unitThree,flags.finale].filter(Boolean).length;
  const relation=flags.unitThree?["與一位電子生物交往中","已完成一段感情","目前維持良好的人際關係","社群媒體上的關係"][s.unitThree?.scenes?.[2]?.answer]:null;
  const object=one.grandma?.answer?.slice(one.grandma.answer.indexOf("把")+1);
- const status=boss.settlement?.asset==="grandma"?"已重新購回自己":boss.settlement?.asset==="cat"?"已完成相關資產配置":boss.settlement?"已領取期末獎金":object?.includes("祖母")?"家庭資產目前仍在交易中":object?.includes("貓")?"完成一筆與貓有關的交易":null;
+ const status=boss.settlement?.asset==="grandma"?"已從邪惡黑貓手中購回自己":boss.settlement?.asset==="cat"?"已完成相關資產配置":boss.settlement?"已領取期末獎金":object?.includes("祖母")?"家庭資產目前仍在交易中":object?.includes("貓")?"完成一筆與貓有關的交易":null;
  return {relation,rows:[
   ["完成單元",`${complete} / 4`],
   ["累積學習時間",puzzifyDuration((ledger.activeMs||0)/1000+(ledger.historicalSeconds||0))],
@@ -55,7 +55,7 @@ const missionDefinitions=[
  ["exit","不上這個破課了","離開一次未完成的課程",1,"clock","unitOne"],
  ["resume","莫忘初衷","重新進入今天離開的課程",1,"target","unitOne"],
  ["noHint","從從容容游刃有餘","完成一次課程且未使用提示",1,"clock","unitOne"],
- ["grave","退休生活","選擇墳墓圖片",1,"target","retirement"],
+ ["grave","沉默的信任","在圖片題選擇墓碑",1,"target","retirement"],
  ["writing","建議手臂加強","完成手寫題",1,"target","writing"],
  ["literacy","具備基本識字能力","寫下一筆並完成手寫題",1,"target","writing","literacy"],
  ["matching","一段健康的人際關係","完成配對題",1,"heart","matching"],
@@ -105,7 +105,7 @@ function dailyMissions(s){
 
 const sideLeagues=[
  ["銅牌聯賽","#c17b4e","#77412b"],["鐵牌聯賽","#a8b4c4","#637085"],["紙板聯賽","#d7a76d","#92633d"],
- ["高麗菜聯賽","#82be68","#3f7e4e"],["馬鈴薯聯賽","#d2a244","#936320"],["大氣層聯賽","#a589df","#6751a1"],["祖母聯賽","#f0ad46","#b56836"],
+ ["高麗菜聯賽","#82be68","#3f7e4e"],["馬鈴薯聯賽","#d2a244","#936320"],["大氣層聯賽","#a589df","#6751a1"],["聖誕聯賽","#f0ad46","#b56836"],
 ];
 
 function sideLeague(s){
@@ -141,8 +141,8 @@ const basicNPCs=[
 ];
 const specialNPCs=[
  ["checkout","全家資深員工",174,"這位使用者可以閉著眼睛結帳，但不建議在尖峰時段嘗試"],
- ["grandma","正在尋找祖母的貓",136,"這位使用者近期進行了一筆家庭相關交易"],
- ["retirement","已退休祖父",76,"這位使用者已經退休，仍然每天來確認其他人有沒有退休"],
+ ["grandma","正在找回罐罐的貓",136,"這位使用者近期進行了一筆家庭相關交易"],
+ ["retirement","西裝信任觀察員",76,"這位使用者打算先看完圖片，再決定該相信誰"],
  ["atmosphere","大氣層居民",144,"這位使用者目前在大氣層上課，訊號比地面穩定"],
  ["writing","不存在的漢字",59,"這位使用者的姓名仍無法在字典上找到，本平台正在幫忙查詢"],
  ["gift","正在處理交換禮物的人",84,"這位使用者已交出禮物，尚未得知注音謎底"],
@@ -153,7 +153,7 @@ const specialNPCs=[
  ["potato","不願透露姓名的馬鈴薯",231,"這位使用者不具備手部構造，其操作方式目前仍在調查中"],
  ["double","下一位玩家",72,"我們終於找到他了"],
  ["finale","優質會員",289,"這位使用者已收到會員專屬推薦，正在尋找關閉推薦的設定"],
- ["finale","正在領獎的祖母",1000000,"這位使用者目前正在享受退休生活"],
+ ["finale","正在排隊領獎的人",1000000,"這位使用者正在確認自己是否真的中獎"],
 ];
 
 function sideBoard(s){

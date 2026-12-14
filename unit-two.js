@@ -2,17 +2,34 @@ const unitTwoQuestions = [
   {
     id: "match", t: "loveMatch", k: "配對", name: "適合的組合",
     p: "請將以下對象配對成您認為最適合的組合",
-    left: ["您", "您的祖母", "一位退休男性", "一位百萬YouTuber", "一隻水豚"],
+    left: ["您", "聖誕老人", "一位退休男性", "一位百萬YouTuber", "一隻水豚"],
     right: ["系統", "一百萬美元", "一位年輕女性", "一份全職工作", "一顆高麗菜"],
     replies: {
       "0-0": "我們非常滿意這次的配對結果",
-      "1-0": "我們目前沒有成為您祖父的規劃",
+      "0-1": "您替這段關係爭取到了一百萬美元的發展預算",
+      "0-2": "本平台幫您訂了雙人座，接下來就交給您了",
+      "1-0": "聖誕老人正在問系統今年想要什麼禮物",
       "2-3": "這位男性已重新進入勞動市場",
       "4-1": "這隻水豚目前比本平台更具有經濟實力",
       "3-4": "我們將為他們安排高麗菜煮蛋那桌",
-      "1-1": "您的祖母將獲得進一步發展事業的機會",
+      "1-1": "聖誕老人的禮物預算已經追加了一百萬美元",
+      "1-2": "聖誕老人多了一位陪他分送禮物的搭檔",
+      "1-3": "聖誕老人正在確認這份工作有沒有聖誕假期",
+      "1-4": "聖誕老人準備用高麗菜犒賞馴鹿",
       "0-3": "我們祝福您的職涯發展",
       "0-4": "這是一段以蔬菜為基礎的人際關係",
+      "2-0": "系統正在向這位退休男性請教如何準時下班",
+      "2-1": "這位退休男性打算用一百萬美元環遊世界",
+      "2-2": "兩位正在確認是要一起散步，還是先揪一團",
+      "2-4": "這位退休男性已將高麗菜列入自己的退休計畫",
+      "3-0": "系統已讀邀約，正在考慮要不要出鏡",
+      "3-1": "下一支影片的預算已經到位，縮圖還在製作中",
+      "3-2": "頻道收到一份合作邀約，對方要求先看企劃書",
+      "3-3": "這位創作者明天九點要打卡，影片只好晚點上傳",
+      "4-0": "水豚請系統等一下，牠打算先把澡泡完",
+      "4-2": "水豚替對方留了池邊最安靜的位置",
+      "4-3": "水豚已成功面試，牠正在爭取帶薪泡澡",
+      "4-4": "水豚表示這組配對已經解決了午餐問題",
     },
   },
   {
@@ -44,6 +61,55 @@ const unitTwoQuestions = [
     ],
   },
 ];
+
+function animateReadingPassage(target, passage, complete) {
+  const phrases = [];
+  let phrase = "";
+  for (const part of passage.match(/[^，。！？…]+[，。！？…]*/gu) || [passage]) {
+    phrase += part;
+    if ([...phrase.matchAll(/[\p{L}\p{N}]/gu)].length < 5) continue;
+    phrases.push(phrase);
+    phrase = "";
+  }
+  if (phrase && phrases.length) phrases[phrases.length - 1] += phrase;
+  else if (phrase) phrases.push(phrase);
+
+  const reduced = motionReduced();
+  let index = 0, timer;
+  let lastWidth = 0;
+  function fitPhrase() {
+    lastWidth = target.clientWidth;
+    target.style.fontSize = "";
+    if (!lastWidth) return;
+    const chunks = target.querySelectorAll("copy-chunk");
+    const longest = Math.max(0, ...Array.from(chunks, chunk => chunk.getBoundingClientRect().width));
+    if (longest > lastWidth) target.style.fontSize = `${parseFloat(getComputedStyle(target).fontSize) * (lastWidth - 1) / longest}px`;
+  }
+  const resize = new ResizeObserver(() => { if (lastWidth !== target.clientWidth) fitPhrase(); });
+  function speak() {
+    if (!target.isConnected) return;
+    if (index === phrases.length) { complete(); return; }
+    const text = phrases[index++];
+    const tone = /[？?]/u.test(text) ? "question" : /傷心|珍惜/u.test(text) ? "soft" : /[！!]|我挺|很棒|努力/u.test(text) ? "emphasis" : "steady";
+    const beat = {question: 50, soft: 55, emphasis: 44, steady: 48}[tone];
+    target.dataset.tone = tone;
+    let elapsed = 0;
+    target.innerHTML = reduced ? balancedCopy(text, {literal: true}) : copyChunks(text).map(chunk => {
+      const letters = Array.from(chunk, char => {
+        const at = elapsed;
+        elapsed += /[，。！？…]/u.test(char) ? beat + 86 : beat;
+        return /\s/u.test(char) ? char : `<span class="reading-glyph" style="--reading-at:${at}ms">${escapeGameCopy(char)}</span>`;
+      }).join("");
+      return `<copy-chunk class="keep-together">${letters}</copy-chunk>`;
+    }).join("<wbr>");
+    fitPhrase();
+    const hold = index === phrases.length ? 850 : /[。！？…]$/u.test(text) ? 560 : 420;
+    timer = setTimeout(speak, (reduced ? [...text].length * beat : elapsed) + hold);
+  }
+  resize.observe(target);
+  speak();
+  return () => { clearTimeout(timer); resize.disconnect(); };
+}
 
 const chestRewards = {
   christmas: {
@@ -620,8 +686,7 @@ function handwritingShape(strokes) {
   if (info.length <= 5 && frames.some(frame => frame.span >= whole.span * .78 && handwritingMoon(frame))) return "moon";
   if (info.length <= 5 && frames.some(frame => frame.span >= whole.span * .78 && handwritingCloudOutline(frame))) return "cloud";
 
-  // 畫圖：大部分是彎來彎去的長線條，或有封閉的圈，跟漢字的筆畫不一樣
-  // 這裡判斷得比較寬鬆，之後如果認得出是字或英文字母，會以字為準
+  // 一般塗畫：大部分是彎曲的長線條，或有明顯封閉的圈
   const curvy = info.filter(s => s.smooth > .85 * Math.PI && s.length > 32).reduce((sum, s) => sum + s.length, 0);
   // 只算圓滑的圈；有稜角的方框通常是連筆寫的「口」
   const loops = info.filter(s => s.closed && s.span >= 22 && Math.abs(s.round) > Math.PI).length;
@@ -629,42 +694,8 @@ function handwritingShape(strokes) {
   return null;
 }
 
-// 手寫辨識（HanziLookupJS，GPL-3.0）：進到手寫題才載入
-let hanziMatcher = null, hanziLoading = null, hanziStrokeCounts = null;
-function loadHanziLookup() {
-  if (hanziLoading) return hanziLoading;
-  hanziLoading = new Promise(resolve => {
-    const script = document.createElement("script");
-    script.src = "vendor/hanzilookup.min.js";
-    script.onload = () => HanziLookup.init("mmah", "vendor/mmah.json", ok => {
-      if (ok) {
-        hanziMatcher = new HanziLookup.Matcher("mmah", .25);
-        hanziStrokeCounts = new Map(HanziLookup.data.mmah.chars.map(([c, count]) => [c, count]));
-      }
-      resolve(!!ok);
-    });
-    script.onerror = () => resolve(false);
-    document.head.append(script);
-  }).then(loaded => {
-    if (!loaded) hanziLoading = null;
-    return loaded;
-  });
-  return hanziLoading;
-}
-
-function recognizeHanzi(strokes, limit = 8) {
-  const usable = strokes.filter(stroke => stroke.length).map(stroke => stroke.length > 1 ? stroke.map(p => [p[0], p[1]]) : [[...stroke[0]], [stroke[0][0] + 1, stroke[0][1] + 1]]);
-  if (!hanziMatcher || !usable.length || usable.length > HanziLookup.MAX_CHARACTER_STROKE_COUNT) return [];
-  let found = [];
-  const analyzed = new HanziLookup.AnalyzedCharacter(usable);
-  if (analyzed.subStrokeCount > HanziLookup.MAX_CHARACTER_SUB_STROKE_COUNT) return [];
-  hanziMatcher.match(analyzed, limit, matches => { found = matches; });
-  return found;
-}
-
-function handwritingReply({count, clears, seconds, coverage, span, pathLength, central, shape, reply}) {
+function handwritingReply({count, clears, seconds, coverage, span, pathLength, central, shape}) {
   if (!count) return "您的愛無法用肉眼觀察";
-  if (reply) return reply;
   if (handwritingShapeReplies[shape]) return handwritingShapeReplies[shape];
   if (clears >= 2) return "看來這是一段比較曲折的感情";
   if (seconds > 30) return "我們原本沒有預期您會如此認真";
